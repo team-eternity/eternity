@@ -674,6 +674,9 @@ static void E_LoadPatchFont(vfont_t *font)
     // first calculate font size
     font->size = (font->end - font->start + 1);
 
+    if(font->size >= 0x10000) // some arbitrary value larger than what we support now anyway
+        E_EDFLoggedErr(2, "E_LoadPatchFont: invalid font %s range\n", font->name);
+
     // init all to nullptr at beginning
     font->fontgfx = ecalloc(patch_t **, font->size, sizeof(patch_t *));
 
@@ -803,7 +806,11 @@ static void E_ProcessFont(cfg_t *const sec, bool delta)
             tempnum = static_cast<int>(strtol(tempstr, &pos, 0));
 
         if(pos && *pos == '\0') // it is a number?
+        {
+            if(tempnum < 0)
+                E_EDFLoggedErr(2, "E_ProcessFont: Invalid 'start' value: %d\n", tempnum);
             font->start = tempnum;
+        }
         else
             font->start = *tempstr; // interpret as character
     }
@@ -818,7 +825,11 @@ static void E_ProcessFont(cfg_t *const sec, bool delta)
             tempnum = static_cast<int>(strtol(tempstr, &pos, 0));
 
         if(pos && *pos == '\0') // is it a number?
+        {
+            if(tempnum < 0)
+                E_EDFLoggedErr(2, "E_ProcessFont: Invalid 'end' value: %d\n", tempnum);
             font->end = tempnum;
+        }
         else
             font->end = *tempstr; // interpret as character
     }
