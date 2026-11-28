@@ -668,11 +668,11 @@ static void E_LoadPatchFont(vfont_t *font)
         font->linear = false;
     }
 
+    if(font->end + 1 <= font->start)
+        E_EDFLoggedErr(2, "E_LoadPatchFont: invalid font %s range\n", font->name);
+
     // first calculate font size
     font->size = (font->end - font->start + 1);
-
-    if(font->size <= 0)
-        E_EDFLoggedErr(2, "E_LoadPatchFont: font %s size <= 0\n", font->name);
 
     // init all to nullptr at beginning
     font->fontgfx = ecalloc(patch_t **, font->size, sizeof(patch_t *));
