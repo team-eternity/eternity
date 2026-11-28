@@ -657,7 +657,7 @@ enum prefixkwd_e
 };
 
 static const char *misc_prefixes[NUM_MISC_PREFIXES] = {
-    "frame", "thing", "sound", "flags", "flags2", "flags3", "flags4", "bexptr", "string",
+    "frame", "thing", "sound", "flags", "flags2", "flags3", "flags4", "flags5", "bexptr", "string",
 };
 
 static void E_AssignMiscThing(int *target, int thingnum)
