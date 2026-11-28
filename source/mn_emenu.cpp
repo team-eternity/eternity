@@ -27,6 +27,7 @@
 #include "c_runcmd.h"
 #include "d_gi.h"
 #include "d_dehtbl.h"
+#include "m_collection.h"
 #include "m_compare.h"
 #include "mn_engin.h"
 #include "v_misc.h"
@@ -197,14 +198,30 @@ static void MN_InitDynamicMenu(menu_t *newMenu, menuitem_t *items, const char *p
     newMenu->selected  = firstitem;
     newMenu->flags     = flags;
 
+    // No need to go more complex with "visited" data structures.
+    PODCollection<const menu_t *> visited;
+
+    auto isVisited = [&visited](const menu_t *menu) {
+        for(const menu_t *listedMenu : visited)
+            if(listedMenu == menu)
+                return true;
+        return false;
+    };
+
+    auto visit = [&visited](const menu_t *menu) { visited.add(menu); };
+
     // if this menu has a previous page...
     if(newMenu->prevpage)
     {
         menu_t *curpage = newMenu;
+        visit(curpage);
 
         // go back through the pages until we find a menu that has no prevpage
-        while(curpage->prevpage)
+        while(curpage->prevpage && !isVisited(curpage->prevpage))
+        {
             curpage = curpage->prevpage;
+            visit(curpage);
+        }
 
         // the menu we have found is the root page of this menu
         newMenu->rootpage = curpage;
