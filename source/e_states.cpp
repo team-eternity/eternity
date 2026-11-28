@@ -1057,16 +1057,6 @@ static char *E_CmpTokenizer(const char *text, int *index, qstring *token)
     return token->getBuffer();
 }
 
-// macros for E_ProcessCmpState:
-
-// NEXTTOKEN: calls E_CmpTokenizer to get the next token
-
-#define NEXTTOKEN() curtoken = E_CmpTokenizer(value, &tok_index, &buffer)
-
-// DEFAULTS: tests if the string value is either null or equal to "*"
-
-#define DEFAULTS(value)  (!(value) || (value)[0] == '*')
-
 //
 // Code to process a compressed state definition. Compressed state
 // definitions are just a string with each frame field in a set order,
@@ -1102,6 +1092,15 @@ static void E_ProcessCmpState(const char *value, int i)
     early_args_end   = false;
 
     // process sprite
+
+    // NEXTTOKEN: calls E_CmpTokenizer to get the next token
+    auto NEXTTOKEN = [&buffer, &curtoken, &tok_index, value]() {
+        curtoken = E_CmpTokenizer(value, &tok_index, &buffer);
+    };
+
+    // DEFAULTS: tests if the string value is either null or equal to "*"
+    auto DEFAULTS = [](const char *value) { return (!value || value[0] == '*'); };
+
     NEXTTOKEN();
     if(DEFAULTS(curtoken))
         states[i]->sprite = blankSpriteNum;
@@ -1161,6 +1160,8 @@ static void E_ProcessCmpState(const char *value, int i)
 
             if(!DEFAULTS(curtoken))
                 E_AddArgToList(states[i]->args, E_GetArgument(curtoken));
+            else if(!curtoken) // end of string
+                break;
         }
     }
 
@@ -1216,9 +1217,6 @@ static void E_ProcessCmpState(const char *value, int i)
 
     early_args_found = early_args_end = false;
 }
-
-#undef NEXTTOKEN
-#undef DEFAULTS
 
 //
 // Generalized code to process the data for a single state
