@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley, Max Waine, et al.
+// Copyright (C) 2026 James Haley, Max Waine, Ioan Chera et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -1133,11 +1133,11 @@ static void E_processLockDefColor(lockdef_t *lock, const char *value)
     if(lock->numRequiredKeys + lock->numAnyLists == 1)
     {
         I_Assert(lock->numRequiredKeys >= 0 && lock->numAnyLists >= 0, "Negative key count");
-        if(lock->numRequiredKeys && !lock->requiredKeys[0]->hasKey("_lockDefID"))
+        if(lock->numRequiredKeys && lock->requiredKeys[0] && !lock->requiredKeys[0]->hasKey("_lockDefID"))
             lock->requiredKeys[0]->setInt("_lockDefID", lock->id);
         else if(lock->numAnyLists)
             for(int i = 0; i < lock->anyKeys[0].numKeys; ++i)
-                if(!lock->anyKeys[0].keys[i]->hasKey("_lockDefID"))
+                if(lock->anyKeys[0].keys[i] && !lock->anyKeys[0].keys[i]->hasKey("_lockDefID"))
                     lock->anyKeys[0].keys[i]->setInt("_lockDefID", lock->id);
     }
 }
