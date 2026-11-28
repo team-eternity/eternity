@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -2668,16 +2668,23 @@ int P_FindDoomedNum(int type)
     static struct dnumhash_s
     {
         int first, next;
-    }  *hash;
+    }         *hash;
+    static int cachedNUMMOBJTYPES;
+
     int i;
 
     // Negative type would crash otherwise.
     if(type < 0)
         return -1;
 
-    if(!hash)
+    if(!hash || NUMMOBJTYPES != cachedNUMMOBJTYPES)
     {
-        hash = emalloctag(dnumhash_s *, sizeof(*hash) * NUMMOBJTYPES, PU_CACHE, (void **)&hash);
+        cachedNUMMOBJTYPES = NUMMOBJTYPES;
+        if(!hash)
+            hash = emalloctag(dnumhash_s *, sizeof(*hash) * NUMMOBJTYPES, PU_CACHE, (void **)&hash);
+        else
+            hash = erealloctag(dnumhash_s *, hash, sizeof(*hash) * NUMMOBJTYPES, PU_CACHE, (void **)&hash);
+
         for(i = 0; i < NUMMOBJTYPES; i++)
             hash[i].first = NUMMOBJTYPES;
         for(i = 0; i < NUMMOBJTYPES; i++)

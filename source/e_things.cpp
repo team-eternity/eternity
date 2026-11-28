@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -3621,6 +3621,12 @@ static void E_copyThingPickupEffect(const e_pickupfx_t &source, e_pickupfx_t &de
 //
 static void E_checkThingForPickup(int num, cfg_t *thingsec, cfg_t *pcfg, byte *hitlist)
 {
+    // Just like when processing thingtypes, thingsec can be null, which happens when
+    // inheriting on a new runtime EDF load from a previous EDF generation. Skip, as
+    // already defined.
+    if(!thingsec)
+        return;
+
     const char *name = cfg_title(thingsec);
     I_Assert(num >= 0 && num < NUMMOBJTYPES, "Caught num %d thingtype for name '%s'!\n", num, name);
     if(hitlist[num])
