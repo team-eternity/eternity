@@ -1278,7 +1278,7 @@ static void E_ProcessCast(cfg_t *cfg)
         // get cast name, if any -- the first seventeen entries can
         // default to using the internal string editable via BEX strings
         tempstr = cfg_getstr(castsec, ITEM_CAST_NAME);
-        if(cfg_size(castsec, ITEM_CAST_NAME) == 0 && allInfo.getNumItems() < 17)
+        if(cfg_size(castsec, ITEM_CAST_NAME) == 0 && allInfoOrdered.getLength() <= 17)
             castinfo->name = nullptr; // set from DeHackEd
         else
             castinfo->name = estrdup(tempstr); // store provided value
