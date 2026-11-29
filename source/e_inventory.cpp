@@ -1657,7 +1657,7 @@ static void E_processPickupEffect(cfg_t *sec)
             if(!(pfx->effects[i] = E_ItemEffectForName(str)))
             {
                 E_EDFLoggedWarning(2, "Warning: invalid pickup effect: '%s'\n", str);
-                return;
+                continue;
             }
             else if(pfx->effects[i]->getInt(keyArtifactType, NUMARTITYPES) == ARTI_WEAPON)
             {

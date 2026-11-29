@@ -2094,7 +2094,7 @@ inline static void E_processThingPickupEffect(mobjinfo_t &mi, cfg_t *thingsec)
                 if(!(pfx.effects[i] = E_ItemEffectForName(str)))
                 {
                     E_EDFLoggedWarning(2, "Warning: invalid pickup effect: '%s'\n", str);
-                    return;
+                    continue;
                 }
             }
         }

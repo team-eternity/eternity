@@ -2378,6 +2378,8 @@ static void AM_drawThings(int colors, int colorrange)
             if(const e_pickupfx_t *effect = P_GetPickUpEffect(t))
                 for(int i = 0; i < effect->numEffects; ++i)
                 {
+                    if(!effect->effects[i])
+                        continue;
                     int lockID = effect->effects[i]->getInt("_lockDefID", -1);
                     int color  = E_GetLockDefColor(lockID, true);
                     if(color)
