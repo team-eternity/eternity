@@ -3379,7 +3379,7 @@ static void E_populateEDFThingGroup(ThingGroup &group, cfg_t *gsec)
                 }
             }
         }
-        else if(!visited[type]) // don't scream if visited
+        else if(type == -1) // don't scream if visited
         {
             E_EDFLoggedWarning(2, "Warning: unknown type '%s' for group '%s'\n", tempstr, group.name.constPtr());
         }
