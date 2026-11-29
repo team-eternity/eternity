@@ -129,7 +129,7 @@ void S_StopLoopedSounds(void); // haleyjd
 void S_PauseSound(void);
 void S_ResumeSound(void);
 
-sfxinfo_t *S_SfxInfoForName(const char *name);
+sfxinfo_t *S_SfxInfoForName(const char *mnemonic);
 void       S_Chgun();
 
 musicinfo_t *S_MusicForName(const char *name);

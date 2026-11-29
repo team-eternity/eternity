@@ -2830,6 +2830,11 @@ static void deh_procBexSounds(DWFILE *fpin, char *line, MetaTable &gatheredData)
         // do it
         memset(candidate, 0, 9);
         strncpy(candidate, ptr_lstrip(strval), 9);
+        if(candidate[8]) // check now if the buffer is full, don't rely on strlen, unsafe
+        {
+            deh_LogPrintf("Bad length for sound name '%s'\n", candidate);
+            continue;
+        }
         len = static_cast<int>(strlen(candidate));
         if(len < 1 || len > 8)
         {

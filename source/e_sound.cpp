@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -183,9 +183,9 @@ cfg_opt_t edf_sdelta_opts[] = {
 // Returns a sfxinfo_t pointer given the EDF mnemonic for that
 // sound. Will return nullptr if the requested sound is not found.
 //
-sfxinfo_t *E_SoundForName(const char *name)
+sfxinfo_t *E_SoundForName(const char *mnemonic)
 {
-    return sound_namehash.objectForKey(name);
+    return sound_namehash.objectForKey(mnemonic);
 }
 
 //
@@ -196,12 +196,12 @@ sfxinfo_t *E_SoundForName(const char *name)
 // DeHackEd number zero for it. Most other code segments should not
 // use this function.
 //
-sfxinfo_t *E_EDFSoundForName(const char *name)
+sfxinfo_t *E_EDFSoundForName(const char *mnemonic)
 {
-    if(!strcasecmp(name, "none"))
+    if(!strcasecmp(mnemonic, "none"))
         return &NullSound;
 
-    return E_SoundForName(name);
+    return E_SoundForName(mnemonic);
 }
 
 //
@@ -367,13 +367,13 @@ bool E_AutoAllocSoundDEHNum(sfxinfo_t *sfx)
 //
 // Creates a sfxinfo_t structure for a new wad sound and hashes it.
 //
-sfxinfo_t *E_NewWadSound(const char *name)
+sfxinfo_t *E_NewWadSound(const char nameWithDSPrefix[9])
 {
     sfxinfo_t *sfx;
     char       mnemonic[16];
 
     memset(mnemonic, 0, sizeof(mnemonic));
-    strncpy(mnemonic, name + 2, 9);
+    strncpy(mnemonic, nameWithDSPrefix + 2, 9);
 
     sfx = E_EDFSoundForName(mnemonic);
 
@@ -382,7 +382,7 @@ sfxinfo_t *E_NewWadSound(const char *name)
         // create a new one and hook into hashchain
         sfx = ecalloc(sfxinfo_t *, 1, sizeof(sfxinfo_t));
 
-        strncpy(sfx->name, name, 9);
+        strncpy(sfx->name, nameWithDSPrefix, 9);
         sfx->mnemonic = estrdup(mnemonic);
 
         sfx->flags         = SFXF_WAD; // born as implicit wad sound
@@ -405,7 +405,7 @@ sfxinfo_t *E_NewWadSound(const char *name)
 // haleyjd 03/27/11:
 // Creates a sfxinfo_t for a SNDINFO entry.
 //
-sfxinfo_t *E_NewSndInfoSound(const char *mnemonic, const char *name)
+sfxinfo_t *E_NewSndInfoSound(const char *mnemonic, const char name[9])
 {
     sfxinfo_t *sfx;
 
@@ -443,7 +443,13 @@ void E_UpdateAddSoundNameForNum(const int num, const char *name, bool forceupdat
 
     sfx = forceupdate ? E_soundForAddDEHNum(num) : E_SoundForDEHNum(num);
     if(sfx && (!forceupdate || sfx->flags & SFXF_ADDDEH))
+    {
+        // Better throw error than null-pointer-crash, looks more professional.
+        if(!name)
+            I_Error("E_UpdateAddSoundNameForNum: null sound!\n");
+
         strncpy(sfx->name, name, 9);
+    }
     else
     {
         // create a new one and hook into the additive DeHackEd hash table
@@ -537,7 +543,12 @@ static void E_ProcessSound(sfxinfo_t *sfx, cfg_t *const section, const bool def)
         // if this is the definition, and the lump name is not
         // defined, duplicate the mnemonic as the sound name
         if(def && cfg_size(section, ITEM_SND_LUMP) == 0)
+        {
+            // NOTE: it may not necessarily be lump name if it has a link; then it's just
+            // a mnemonic we're trying to shove into [lump] "name". So protect it.
             strncpy(sfx->name, sfx->mnemonic, 9);
+            sfx->name[8] = '\0';
+        }
         else
         {
             const char *lumpname = cfg_getstr(section, ITEM_SND_LUMP);
@@ -546,7 +557,10 @@ static void E_ProcessSound(sfxinfo_t *sfx, cfg_t *const section, const bool def)
             if(lumpname[0] == '/')
                 E_ReplaceString(sfx->lfn, estrdup(&lumpname[1]));
             else
+            {
                 strncpy(sfx->name, lumpname, 9);
+                sfx->name[8] = '\0';
+            }
 
             // mark that the lump name has been listed explicitly
             explicitLumpName = true;
@@ -716,7 +730,10 @@ static void E_ProcessSound(sfxinfo_t *sfx, cfg_t *const section, const bool def)
             if(lumpname[0] == '/')
                 E_ReplaceString(sfx->pcslfn, estrdup(&lumpname[1]));
             else
+            {
                 strncpy(sfx->pcslump, lumpname, 9);
+                sfx->pcslump[8] = '\0';
+            }
         }
     }
 
