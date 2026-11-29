@@ -1187,10 +1187,13 @@ void MN_PlayerDrawer()
     if(!(menu_player.menuitems[7].flags & MENUITEM_POSINIT))
         return;
 
-    sprdef = &sprites[players[consoleplayer].skin->sprite];
+    const spritenum_t skinSpriteNum = players[consoleplayer].skin->sprite;
+    if(skinSpriteNum < 0 || skinSpriteNum >= numsprites)
+        return;
+    sprdef = &sprites[skinSpriteNum];
 
     // haleyjd 08/15/02
-    if(!(sprdef->spriteframes))
+    if(!(sprdef->spriteframes) || sprdef->numframes <= 0)
         return;
 
     sprframe = &sprdef->spriteframes[0];
@@ -1701,9 +1704,13 @@ static void MN_SysVideoModeDrawer()
     if(!(menu_sysvideo.menuitems[5].flags & MENUITEM_POSINIT))
         return;
 
-    sprdef = &sprites[states[frame]->sprite];
+    const spritenum_t testSpriteNum = states[frame]->sprite;
+
+    if(testSpriteNum < 0 || testSpriteNum >= numsprites)
+        return;
+    sprdef = &sprites[testSpriteNum];
     // haleyjd 08/15/02
-    if(!(sprdef->spriteframes))
+    if(!(sprdef->spriteframes) || sprdef->numframes <= 0)
         return;
     sprframe = &sprdef->spriteframes[0];
     lump     = sprframe->lump[0];
@@ -2914,7 +2921,7 @@ static menuitem_t mn_compat1_items[] = {
 };
 
 static menuitem_t mn_compat2_items[] = {
-    { it_title,  "Compatibility",                       nullptr,           "m_compat", 0                 },
+    { it_title,  "Compatibility",                       nullptr,               "m_compat", 0                 },
     { it_gap,    nullptr,                               nullptr,               nullptr,    0                 },
     { it_info,   "Simulation",                          nullptr,               nullptr,    MENUITEM_CENTERED },
     { it_toggle, "Actors get stuck over dropoffs",      "comp_dropoff",        nullptr,    0                 },

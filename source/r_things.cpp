@@ -1313,8 +1313,7 @@ static void R_projectSprite(cmapcontext_t &cmapcontext, spritecontext_t &spritec
 
     sprdef = &sprites[thing->sprite];
 
-    if(((thing->frame & FF_FRAMEMASK) >= sprdef->numframes) || !(sprdef->spriteframes) ||
-       sprdef->spriteframes[thing->frame & FF_FRAMEMASK].rotate == -1)
+    if(R_badFrame(thing->frame & FF_FRAMEMASK, sprdef))
     {
         g_badFrameMobjs.enqueue(const_cast<Mobj *>(thing));
         return;
@@ -2476,8 +2475,10 @@ void R_LinkSpriteProj(Mobj &thing)
 
     // TODO: don't link (and unlink) if DONTDRAW
     I_Assert(sprites && spritewidth && spriteoffset, "We don't have sprites defined here!");
+    if(thing.sprite < 0 || thing.sprite >= numsprites)
+        return;
     const spritedef_t &sprdef = sprites[thing.sprite];
-    if(!sprdef.numframes)
+    if(R_badFrame(thing.frame & FF_FRAMEMASK, &sprdef))
         return;
     const spriteframe_t &sprframe = sprdef.spriteframes[thing.frame & FF_FRAMEMASK];
     fixed_t              maxradius;

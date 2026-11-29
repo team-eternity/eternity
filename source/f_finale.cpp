@@ -623,26 +623,36 @@ static void F_CastDrawer()
         F_CastPrint(cast->name);
 
     // draw the current frame in the middle of the screen
-    sprdef = sprites + caststate->sprite;
-
-    // override for alternate monster sprite?
-    if(mi->altsprite != -1)
-        sprdef = &sprites[mi->altsprite];
+    spritenum_t spriteIndex;
 
     // override for player skin?
     if(cast->type == cplayer->pclass->type)
     {
         int colormap = cplayer->colormap;
 
-        sprdef    = &sprites[cplayer->skin->sprite];
-        translate = colormap ? translationtables[colormap - 1] : nullptr;
+        spriteIndex = cplayer->skin->sprite;
+        translate   = colormap ? translationtables[colormap - 1] : nullptr;
     }
+    else if(mi->altsprite != -1)
+    {
+        // override for alternate monster sprite?
+        spriteIndex = mi->altsprite;
+    }
+    else
+        spriteIndex = caststate->sprite;
 
-    // haleyjd 08/15/02
-    if(!(sprdef->spriteframes))
+    if(spriteIndex < 0 || spriteIndex >= numsprites)
         return;
 
-    sprframe = &sprdef->spriteframes[caststate->frame & FF_FRAMEMASK];
+    sprdef = &sprites[spriteIndex];
+
+    // haleyjd 08/15/02
+    // printz: also check for missed frames, otherwise it would heap-buffer-overflow
+    int frameIndex = caststate->frame & FF_FRAMEMASK;
+    if(R_badFrame(frameIndex, sprdef))
+        return;
+
+    sprframe = &sprdef->spriteframes[frameIndex];
     if(sprframe->rotate)
         rot = castrot;
     lump = sprframe->lump[rot];
