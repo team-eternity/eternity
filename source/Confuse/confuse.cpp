@@ -557,6 +557,7 @@ cfg_value_t *cfg_setopt(cfg_t *cfg, cfg_opt_t *opt, const char *value)
         }
         else
         {
+            errno         = 0; // set it to 0 so we can test if it changes
             val->fpnumber = strtod(value, &endptr);
             if(*endptr != '\0')
             {

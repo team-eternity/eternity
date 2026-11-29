@@ -903,7 +903,7 @@ static void E_ReallocThings(int numnewthings)
     static int numthingsalloc = 0;
 
     // only realloc when needed
-    if(!numthingsalloc || (NUMMOBJTYPES < numthingsalloc + numnewthings))
+    if(!numthingsalloc || (NUMMOBJTYPES + numnewthings > numthingsalloc))
     {
         int i;
 

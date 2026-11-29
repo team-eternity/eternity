@@ -372,7 +372,7 @@ void E_ReallocStates(int numnewstates)
     static int numstatesalloc = 0;
 
     // only realloc when needed
-    if(!numstatesalloc || (NUMSTATES < numstatesalloc + numnewstates))
+    if(!numstatesalloc || (NUMSTATES + numnewstates > numstatesalloc))
     {
         int i;
 
