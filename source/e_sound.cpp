@@ -1804,6 +1804,9 @@ static void E_ProcessAmbienceSec(cfg_t *cfg, unsigned int i)
     newAmb->minperiod = cfg_getint(cfg, ITEM_AMB_MINPERIOD);
     newAmb->maxperiod = cfg_getint(cfg, ITEM_AMB_MAXPERIOD);
 
+    if(newAmb->maxperiod < newAmb->minperiod)
+        E_EDFLoggedErr(2, "Error: max ambience period %d < min %d\n", newAmb->maxperiod, newAmb->minperiod);
+
     // 01/16/14: reverb flag
     newAmb->reverb = !!cfg_getflag(cfg, ITEM_AMB_REVERB);
 
