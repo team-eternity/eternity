@@ -319,16 +319,16 @@ static void E_populateMorphType(const std::function<bool(const char *)> &IS_SET,
                 {
                     int type = E_ThingNumForName(exclude);
                     if(type == -1)
-                        doom_warningf("Invalid excluded tareget '%s' for morphtype '%s'", exclude, mod->name);
+                        E_EDFLoggedWarning(2, "Invalid excluded target '%s' for morphtype '%s'\n", exclude, mod->name);
                     else
                         excludedID.add(type);
                 }
             }
-
-            mod->morph.excludedID = emalloc(mobjtype_t *, (excludedID.getLength() + 1) * sizeof(mobjtype_t));
-            memcpy(mod->morph.excludedID, &excludedID[0], excludedID.getLength() * sizeof(mobjtype_t));
-            mod->morph.excludedID[excludedID.getLength()] = MorphExcludeListEnd; // end with -1
         }
+        mod->morph.excludedID = emalloc(mobjtype_t *, (excludedID.getLength() + 1) * sizeof(mobjtype_t));
+        if(!excludedID.isEmpty())
+            memcpy(mod->morph.excludedID, &excludedID[0], excludedID.getLength() * sizeof(mobjtype_t));
+        mod->morph.excludedID[excludedID.getLength()] = MorphExcludeListEnd; // end with -1
     }
 }
 
