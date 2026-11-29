@@ -916,7 +916,8 @@ static void E_reallocWeapons(unsigned int numnewweapons)
     static int numweaponsalloc = 0;
 
     // only realloc when needed
-    if(!numweaponsalloc || (static_cast<unsigned>(NUMWEAPONTYPES) < numweaponsalloc + numnewweapons))
+    if(!numweaponsalloc ||
+       (static_cast<unsigned>(NUMWEAPONTYPES) + numnewweapons > static_cast<unsigned>(numweaponsalloc)))
     {
         int i;
 

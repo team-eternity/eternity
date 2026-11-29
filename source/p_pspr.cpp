@@ -823,6 +823,7 @@ void A_WeaponReady(actionargs_t *actionargs)
     static const unsigned WRF_NOBOB  = 1;
     static dehflags_t     flaglist[] = {
         { "WRF_NOBOB", WRF_NOBOB },
+        { nullptr,     0         },
     };
     static dehflagset_t flagset = { flaglist, 0 };
 

@@ -644,7 +644,10 @@ include:
     // It's possible we reach EOF prematurely when reading from a deeper level, so error
     // out when detected.
     if(!lexbuffer || !bufferpos)
+    {
         lexer_error(cfg, "premature end of file");
+        return 0;
+    }
 
     while((ls.c = *bufferpos++))
     {
@@ -689,7 +692,10 @@ include:
 
             // Not allowed to leave an include-file mid-section, due to complications
             if(is_set(CFGF_ALLOCATED, cfg->flags))
+            {
                 lexer_error(cfg, "Unterminated section in included file");
+                return 0;
+            }
 
             efree(cfg->filename);
             lexer_free_buffer();
