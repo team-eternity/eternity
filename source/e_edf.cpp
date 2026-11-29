@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -73,7 +73,6 @@
 
 #include "z_zone.h"
 #include "d_io.h"
-#include "d_dwfile.h"
 
 #include "Confuse/confuse.h"
 #include "Confuse/lexer.h"
@@ -83,7 +82,6 @@
 #include "d_main.h"
 #include "d_dehtbl.h"
 #include "d_gi.h"
-#include "doomdef.h"
 #include "doomstat.h"
 #include "info.h"
 #include "m_argv.h"
@@ -102,6 +100,7 @@
 #include "e_compatibility.h"
 #include "e_fonts.h"
 #include "e_gameprops.h"
+#include "e_hash.h"
 #include "e_inventory.h"
 #include "e_mod.h"
 #include "e_player.h"
@@ -1228,9 +1227,14 @@ static void E_ProcessPlayerData(cfg_t *cfg)
 //
 static void E_ProcessCast(cfg_t *cfg)
 {
+    // Need to store all the info from all runtime EDF loads
+    static EHashTable<castinfo_t, ENCStringHashKey, &castinfo_t::title, &castinfo_t::titlelinks> allInfo;
+
+    static PODCollection<castinfo_t *> allInfoOrdered;
+    static Collection<qstring>         allCastOrder;
+
     static bool firsttime    = true;
     int         numcastorder = 0, numcastsections = 0;
-    cfg_t     **ci_order;
 
     E_EDFLogPuts("\t* Processing cast call\n");
 
@@ -1245,94 +1249,51 @@ static void E_ProcessCast(cfg_t *cfg)
     E_EDFLogPrintf("\t\t%d cast member(s) defined\n", numcastsections);
 
     // haleyjd 11/21/11: allow multiple runs
-    if(castorder)
+
+    // Populate allInfo now with all the new castinfo items
+    for(int i = 0; i < numcastsections; ++i)
     {
-        // free names
-        for(int i = 0; i < max_castorder; i++)
+        cfg_t      *castsec  = cfg_getnsec(cfg, SEC_CAST, (unsigned)i);
+        castinfo_t *castinfo = allInfo.objectForKey(cfg_title(castsec));
+        if(!castinfo)
         {
-            if(castorder[i].name)
-                efree(castorder[i].name);
+            castinfo        = estructalloc(castinfo_t, 1);
+            castinfo->title = estrdup(cfg_title(castsec));
+            allInfo.addObject(castinfo);
+            allInfoOrdered.add(castinfo);
         }
-        // free castorder
-        efree(castorder);
-        castorder     = nullptr;
-        max_castorder = 0;
-    }
-
-    // check if the "castorder" array is defined for imposing an
-    // order on the castinfo sections
-    numcastorder = cfg_size(cfg, SEC_CASTORDER);
-
-    E_EDFLogPrintf("\t\t%d cast member(s) in castorder\n", numcastorder);
-
-    // determine size of castorder
-    max_castorder = (numcastorder > 0) ? numcastorder : numcastsections;
-
-    // allocate with size+1 for an end marker
-    castorder = estructalloc(castinfo_t, max_castorder + 1);
-    ci_order  = ecalloc(cfg_t **, sizeof(cfg_t *), max_castorder);
-
-    if(numcastorder > 0)
-    {
-        for(int i = 0; i < numcastorder; i++)
-        {
-            const char *title   = cfg_getnstr(cfg, SEC_CASTORDER, i);
-            cfg_t      *section = cfg_gettsec(cfg, SEC_CAST, title);
-
-            if(!section)
-            {
-                E_EDFLoggedErr(2, "E_ProcessCast: unknown cast member '%s' in castorder\n", title);
-            }
-
-            ci_order[i] = section;
-        }
-    }
-    else
-    {
-        // no castorder array is defined, so use the cast members
-        // in the order they are encountered (for backward compatibility)
-        for(int i = 0; i < numcastsections; i++)
-            ci_order[i] = cfg_getnsec(cfg, SEC_CAST, i);
-    }
-
-    for(int i = 0; i < max_castorder; i++)
-    {
-        int         j;
-        const char *tempstr;
-        int         tempint = 0;
-        cfg_t      *castsec = ci_order[i];
-        mobjinfo_t *mi      = nullptr;
 
         // resolve thing type
-        tempstr = cfg_getstr(castsec, ITEM_CAST_TYPE);
+        const char *tempstr = cfg_getstr(castsec, ITEM_CAST_TYPE);
+        int         tempint;
         if(!tempstr || (tempint = E_ThingNumForName(tempstr)) == -1)
         {
             E_EDFLoggedWarning(2, "Warning: cast %d: unknown thing type %s\n", i, tempstr);
 
             tempint = UnknownThingType;
         }
-        castorder[i].type = tempint;
-        mi                = mobjinfo[castorder[i].type];
+        castinfo->type = tempint;
+        mobjinfo_t *mi = mobjinfo[castinfo->type];
 
         // get cast name, if any -- the first seventeen entries can
         // default to using the internal string editable via BEX strings
         tempstr = cfg_getstr(castsec, ITEM_CAST_NAME);
-        if(cfg_size(castsec, ITEM_CAST_NAME) == 0 && i < 17)
-            castorder[i].name = nullptr; // set from DeHackEd
+        if(cfg_size(castsec, ITEM_CAST_NAME) == 0 && allInfo.getNumItems() < 17)
+            castinfo->name = nullptr; // set from DeHackEd
         else
-            castorder[i].name = estrdup(tempstr); // store provided value
+            castinfo->name = estrdup(tempstr); // store provided value
 
         // get stopattack flag (used by player)
-        castorder[i].stopattack = cfg_getbool(castsec, ITEM_CAST_SA);
+        castinfo->stopattack = cfg_getbool(castsec, ITEM_CAST_SA);
 
         // process sound blocks (up to four will be processed)
         tempint = cfg_size(castsec, ITEM_CAST_SOUND);
-        for(j = 0; j < 4; j++)
+        for(int j = 0; j < 4; j++)
         {
-            castorder[i].sounds[j].frame = 0;
-            castorder[i].sounds[j].sound = 0;
+            castinfo->sounds[j].frame = 0;
+            castinfo->sounds[j].sound = 0;
         }
-        for(j = 0; j < tempint && j < 4; j++)
+        for(int j = 0; j < tempint && j < 4; j++)
         {
             sfxinfo_t  *sfx;
             const char *name;
@@ -1348,33 +1309,67 @@ static void E_ProcessCast(cfg_t *cfg)
             if((sfx = E_EDFSoundForName(name)) == nullptr)
             {
                 E_EDFLoggedWarning(2, "Warning: cast member references invalid sound %s\n", name);
-                castorder[i].sounds[j].sound = 0;
+                castinfo->sounds[j].sound = 0;
             }
             else
             {
                 if(sfx->dehackednum != -1 || E_AutoAllocSoundDEHNum(sfx))
-                    castorder[i].sounds[j].sound = sfx->dehackednum;
+                    castinfo->sounds[j].sound = sfx->dehackednum;
                 else
                 {
                     E_EDFLoggedWarning(2,
                                        "Warning: could not auto-allocate a DeHackEd number "
                                        "for sound %s\n",
                                        name);
-                    castorder[i].sounds[j].sound = 0;
+                    castinfo->sounds[j].sound = 0;
                 }
             }
 
             // name of frame that triggers sound event
-            name                         = cfg_getstr(soundsec, ITEM_CAST_SOUNDFRAME);
-            castorder[i].sounds[j].frame = E_SafeStateNameOrLabel(mi, name);
+            name                      = cfg_getstr(soundsec, ITEM_CAST_SOUNDFRAME);
+            castinfo->sounds[j].frame = E_SafeStateNameOrLabel(mi, name);
         }
+    }
+
+    // check if the "castorder" array is defined for imposing an
+    // order on the castinfo sections
+    numcastorder             = cfg_size(cfg, SEC_CASTORDER);
+    const bool castRedefined = cfg_fullyDefined(cfg, SEC_CASTORDER);
+
+    E_EDFLogPrintf("\t\t%d cast member(s) in castorder\n", numcastorder);
+
+    if(castRedefined)
+        allCastOrder.clear();
+
+    for(int i = 0; i < numcastorder; ++i)
+    {
+        const char       *title   = cfg_getnstr(cfg, SEC_CASTORDER, i);
+        const castinfo_t *section = allInfo.objectForKey(title);
+        if(!section)
+            E_EDFLoggedErr(2, "E_ProcessCast: unknown cast member '%s' in castorder\n", title);
+
+        allCastOrder.add(qstring(title));
+    }
+
+    // determine size of castorder
+    if(allCastOrder.isEmpty())
+        max_castorder = (int)allInfoOrdered.getLength();
+    else
+        max_castorder = (int)allCastOrder.getLength();
+
+    // allocate with size+1 for an end marker
+    castorder = erealloc(castinfo_t *, castorder, (max_castorder + 1) * sizeof(*castorder));
+
+    for(int i = 0; i < max_castorder; i++)
+    {
+        if(allCastOrder.isEmpty())
+            castorder[i] = *allInfoOrdered[i];
+        else
+            castorder[i] = *allInfo.objectForKey(allCastOrder[i].constPtr());
     }
 
     // initialize the end marker to all zeroes
     memset(&castorder[max_castorder], 0, sizeof(castinfo_t));
-
-    // free the ci_order table
-    efree(ci_order);
 }
 
 // haleyjd 11/19/03:

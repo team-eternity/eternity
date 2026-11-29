@@ -190,6 +190,12 @@ unsigned int cfg_size(const cfg_t *const cfg, const char *name)
     return 0;
 }
 
+bool cfg_fullyDefined(const cfg_t *cfg, const char *name)
+{
+    cfg_opt_t *opt = cfg_getopt(cfg, name);
+    return opt ? opt->fullyDefined : false;
+}
+
 cfg_t *cfg_displaced(cfg_t *cfg)
 {
     // haleyjd 01/02/12: for getting the displaced cfg_t
@@ -458,6 +464,8 @@ static cfg_opt_t *cfg_dupopts(cfg_opt_t *opts)
     ++n;
     dupopts = estructalloc(cfg_opt_t, n);
     memcpy(dupopts, opts, n * sizeof(cfg_opt_t));
+    for(int i = 0; i < n; ++i)
+        dupopts[i].fullyDefined = false;
     return dupopts;
 }
 
@@ -874,11 +882,15 @@ static int cfg_pstate_expectassign(cfg_t *cfg, int level, cfg_pstate_t &pstate)
         }
         pstate.append_value = true;
     }
-    else if(pstate.tok != '=' && pstate.tok != ':')
+    else
     {
-        // haleyjd 09/26/09: move forward anyway, and don't read a token.
-        // This makes ='s optional!
-        pstate.skip_token = 1;
+        pstate.opt->fullyDefined = true; // we have a non-additive assignment
+        if(pstate.tok != '=' && pstate.tok != ':')
+        {
+            // haleyjd 09/26/09: move forward anyway, and don't read a token.
+            // This makes ='s optional!
+            pstate.skip_token = 1;
+        }
     }
 
     if(pstate.opt->type == CFGT_MVPROP) // haleyjd: multi-valued properties
@@ -1372,6 +1384,10 @@ cfg_t *cfg_init(cfg_opt_t *opts, cfg_flag_t flags)
     cfg->lumpnum = -1; // haleyjd
 
     // haleyjd: removed ENABLE_NLS
+
+    // printz: init not fully defined for runtime loading
+    for(cfg_opt_t *opt = opts; opt->type != CFGT_NONE; ++opt)
+        opt->fullyDefined = false;
 
     return cfg;
 }

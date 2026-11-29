@@ -222,6 +222,8 @@ struct cfg_opt_t
                             * unions can't be statically initialized) */
     cfg_func_t     func;   /**< Function callback for CFGT_FUNC options */
     cfg_callback_t cb;     /**< Value parsing callback function */
+
+    bool fullyDefined; // for CFGF_LIST, at least one '=' in this parsing unit
 };
 
 /**
@@ -543,6 +545,10 @@ cfg_value_t *cfg_setopt(cfg_t *cfg, cfg_opt_t *opt, const char *value);
  * @param name The name of the option.
  */
 unsigned int cfg_size(const cfg_t *const cfg, const char *name);
+
+// For a list, whether it's fully defined in the current set, or only with '+=', which can be
+// additive to something in previous EDF passes (i.e. during dynamic WAD loading).
+bool cfg_fullyDefined(const cfg_t *cfg, const char *name);
 
 /** Indexed version of cfg_getfloat().
  * @param cfg The configuration file context.

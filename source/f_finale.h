@@ -40,6 +40,9 @@ struct castinfo_t
         int frame;
         int sound;
     } sounds[4];
+
+    char                  *title;
+    DLListItem<castinfo_t> titlelinks;
 };
 
 extern int         max_castorder;
