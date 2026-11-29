@@ -117,15 +117,15 @@ cfg_opt_t edf_reverb_opts[] =
     CFG_FLOAT(ITEM_REVERB_WIDTH,     1.0,     CFGF_NONE),
 
     CFG_INT(ITEM_REVERB_PREDELAY,    0,       CFGF_NONE),
-   
+
     CFG_FLAG(ITEM_REVERB_EQUALIZED,  0,       CFGF_SIGNPREFIX),
-   
+
     CFG_FLOAT(ITEM_REVERB_EQLOWFREQ, 250.0,   CFGF_NONE),
     CFG_FLOAT(ITEM_REVERB_EQHIFREQ,  4000.0,  CFGF_NONE),
     CFG_FLOAT(ITEM_REVERB_EQLOWGAIN, 1.0,     CFGF_NONE),
     CFG_FLOAT(ITEM_REVERB_EQMIDGAIN, 1.0,     CFGF_NONE),
     CFG_FLOAT(ITEM_REVERB_EQHIGAIN,  1.0,     CFGF_NONE),
-   
+
     CFG_END()
 };
 
@@ -188,9 +188,14 @@ static void E_initDefaultEnvironment()
 //
 static void E_processReverb(cfg_t *const sec)
 {
-    bool        def    = false;
-    const char *title  = cfg_title(sec);
-    cfg_t      *tprops = cfg_gettitleprops(sec);
+    bool        def   = false;
+    const char *title = cfg_title(sec);
+    if(!cfg_size(sec, "#title"))
+    {
+        E_EDFLoggedWarning(2, "Missing identifiers for reverb %s, ignoring.\n", title);
+        return;
+    }
+    cfg_t *tprops = cfg_gettitleprops(sec);
 
     // Test if the item is defined explicitly, or the default should be gotten
     const auto IS_SET = [sec, &def](const char *const s) -> bool { return def || cfg_size((sec), (s)) > 0; };
