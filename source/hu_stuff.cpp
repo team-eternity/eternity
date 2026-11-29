@@ -122,10 +122,7 @@ bool HUDWidget::AddWidgetToHash(HUDWidget *widget)
     // make sure one doesn't already exist by this name
     if(WidgetForName(widget->name))
     {
-#ifdef RANGECHECK
-        // for debug, cause an error to alert programmer of internal mishaps
-        I_Error("HUDWidget::AddWidgetToHash: duplicate mnemonic %s\n", widget->name);
-#endif
+        // printz: no longer a failure, let widgets reinit
         return false;
     }
 
