@@ -3015,9 +3015,9 @@ void E_ProcessThing(int i, cfg_t *const thingsec, cfg_t *pcfg, const bool def)
     unsigned int numRem;
     if((numRem = cfg_size(thingsec, ITEM_TNG_REMDROPITEM)) > 0)
     {
-        for(unsigned int i = 0; i < numRem; i++)
+        for(unsigned int j = 0; j < numRem; j++)
         {
-            const char *item = cfg_getnstr(thingsec, ITEM_TNG_REMDROPITEM, i);
+            const char *item = cfg_getnstr(thingsec, ITEM_TNG_REMDROPITEM, j);
             E_removeDropItem(mobjinfo[i], item);
         }
     }
