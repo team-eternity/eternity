@@ -1616,13 +1616,14 @@ static void E_ProcessDecorateStatesRecursive(cfg_t *thingsec, int thingnum, bool
 //
 void E_clearDamageFactors(mobjinfo_t *info)
 {
-    MetaInteger *mint = nullptr;
-    while((mint = info->meta->getNextTypeEx(mint)))
+    MetaTable *mtable = nullptr;
+    while((mtable = info->meta->getNextTypeEx(mtable)))
     {
-        if(!E_isModFieldName(mint->getKey(), "damagefactor"))
+        if(!E_isModFieldName(mtable->getKey(), "damagefactor"))
             continue;
-        info->meta->removeInt(mint->getKey());
-        mint = nullptr;
+        info->meta->removeObject(mtable);
+        delete mtable;
+        mtable = nullptr;
     }
 }
 
