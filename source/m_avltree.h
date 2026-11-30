@@ -110,6 +110,9 @@ public:
         avlnode_t *prev = nullptr, *node = root;
         bool       found = false, onleft = false, removedslot = true;
 
+        if(!root)
+            return false;
+
         while(!found)
         {
             if(key < node->key)
@@ -138,24 +141,40 @@ public:
                 {
                     if(node->object == object)
                     {
-                        if(onleft)
-                            prev->left = node->next;
+                        // Head in slot must be deleted; promote the next one to head by linking it to subtrees, and
+                        // from parent or root.
+                        node->next->left  = node->left;
+                        node->next->right = node->right;
+                        if(prev)
+                        {
+                            if(onleft)
+                                prev->left = node->next;
+                            else
+                                prev->right = node->next;
+                        }
                         else
-                            prev->right = node->next;
+                            root = node->next;
+                        efree(node);
                     }
                     else
                     {
+                        // Must delete non-head slot; it's not connected to the rest of the tree so removing it is easy
+                        // (single linked list).
                         avlnode_t *previnslot = node, *curr = node->next;
                         while(curr != nullptr && curr->object != object)
                         {
                             previnslot = curr;
                             curr       = curr->next;
                         }
+                        if(!curr)
+                            return false; // not found
                         previnslot->next = curr->next;
 
                         efree(curr);
                     }
                 }
+                else if(node->object != object)
+                    return false;
                 else if((node->left == nullptr) || (node->right == nullptr))
                 {
                     // Either the found node with key has no child or one child.
@@ -183,7 +202,12 @@ public:
                     avlnode_t *minnode, *minparent;
 
                     // Two child nodes
-                    minnode = minimumNode(node, &minparent);
+
+                    // Locate the in-order successor: must be greater, so it starts from right. But subsequent visits
+                    // always go left, inside minimumNode().
+                    minnode = minimumNode(node->right, &minparent);
+
+                    // Unlink in-order successor and make it replace current node
                     if(!prev)
                         root = minnode;
                     else if(onleft)
@@ -191,9 +215,10 @@ public:
                     else
                         prev->right = minnode;
 
-                    // TODO: Is this correct?
                     if(minparent != nullptr)
                         minparent->left = nullptr;
+                    else if(minnode == node->right)
+                        node->right = nullptr;
 
                     minnode->left  = node->left;
                     minnode->right = node->right;
