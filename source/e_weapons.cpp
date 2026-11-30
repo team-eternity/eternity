@@ -1099,6 +1099,32 @@ static void E_resetWeaponPStack()
     weapon_pindex = 0;
 }
 
+static void E_insertSelectOrderNode(fixed_t sortorder, weaponinfo_t *wp, bool modify)
+{
+    if(modify && (wp->intflags & WIF_HASSORTORDER))
+        selectordertree->deleteNode(wp->sortorder, wp);
+
+    if(selectordertree == nullptr)
+        selectordertree = new SelectOrderTree(sortorder, wp);
+    else
+        selectordertree->insert(sortorder, wp);
+
+    wp->intflags |= WIF_HASSORTORDER;
+}
+
+static void E_insertWeaponSlotNode(int slotindex, fixed_t slotrank, weaponinfo_t *wp, bool modify)
+{
+    if(modify && (wp->intflags & WIF_INGLOBALSLOT))
+        weaponslots[wp->defaultslotindex]->deleteNode(wp->defaultslotrank, wp);
+
+    if(weaponslots[slotindex] == nullptr)
+        weaponslots[slotindex] = new WeaponSlotTree(slotrank, wp);
+    else
+        weaponslots[slotindex]->insert(slotrank, wp);
+
+    wp->intflags |= WIF_INGLOBALSLOT;
+}
+
 //
 // Copies one weaponinfo into another.
 //
@@ -1157,6 +1183,12 @@ static void E_copyWeapon(weapontype_t num, weapontype_t pnum)
     // MaxW: Inheriting weapons have no use for this flag, and I don't want
     // users to have to unset it when it shouldn't be set in the first place.
     this_wi->flags &= ~WPF_DISABLEAPS;
+
+    // Also make sure to inherit the slot properties
+    if(weaponinfo[pnum]->intflags & WIF_HASSORTORDER)
+        E_insertSelectOrderNode(this_wi->sortorder, this_wi, false);
+    if(weaponinfo[pnum]->intflags & WIF_INGLOBALSLOT)
+        E_insertWeaponSlotNode(this_wi->defaultslotindex, this_wi->defaultslotrank, this_wi, false);
 }
 
 struct weapontitleprops_t
@@ -1195,32 +1227,6 @@ static weapontype_t E_resolveParentWeapon(cfg_t *weaponsec, const weapontitlepro
         pnum = E_getWeaponNumForName(cfg_getstr(weaponsec, ITEM_WPN_INHERITS));
 
     return pnum;
-}
-
-static void E_insertSelectOrderNode(fixed_t sortorder, weaponinfo_t *wp, bool modify)
-{
-    if(modify && (wp->intflags & WIF_HASSORTORDER))
-        selectordertree->deleteNode(wp->sortorder, wp);
-
-    if(selectordertree == nullptr)
-        selectordertree = new SelectOrderTree(sortorder, wp);
-    else
-        selectordertree->insert(sortorder, wp);
-
-    wp->intflags |= WIF_HASSORTORDER;
-}
-
-static void E_insertWeaponSlotNode(int slotindex, fixed_t slotrank, weaponinfo_t *wp, bool modify)
-{
-    if(modify && (wp->intflags & WIF_INGLOBALSLOT))
-        weaponslots[wp->defaultslotindex]->deleteNode(wp->defaultslotrank, wp);
-
-    if(weaponslots[slotindex] == nullptr)
-        weaponslots[slotindex] = new WeaponSlotTree(slotrank, wp);
-    else
-        weaponslots[slotindex]->insert(slotrank, wp);
-
-    wp->intflags |= WIF_INGLOBALSLOT;
 }
 
 static void E_updateVanillaStatesByDehNum(weaponinfo_t &wp)
