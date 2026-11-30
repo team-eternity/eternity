@@ -453,8 +453,15 @@ void S_StartSfxInfo(const soundparams_t &params)
 
     sfxinfo_t *aliasinfo = sfx;
 
+    static constexpr int runawayProtection = 100;
+    int                  runaway           = 0;
     while(sfx->alias || sfx->randomsounds)
     {
+        if(++runaway > runawayProtection)
+        {
+            doom_printf(FC_ERROR "Warning: sound alias cycle detected");
+            return;
+        }
         if(sfx->alias)
             sfx = sfx->alias;
         else if(sfx->randomsounds)
@@ -626,8 +633,16 @@ void S_StartSfxInfo(const soundparams_t &params)
     channels[cnum].aliasinfo = aliasinfo;
     channels[cnum].origin    = origin;
 
+    runaway = 0;
     while(sfx->link)
+    {
+        if(++runaway > runawayProtection)
+        {
+            doom_printf(FC_ERROR "Warning: sound link cycle detected");
+            return;
+        }
         sfx = sfx->link; // sf: skip thru link(s)
+    }
 
     // Assigns the handle to one of the channels in the mix/output buffer.
     handle = I_StartSound(sfx, cnum, volume, sep, pitch, priority, params.loop, params.reverb);
