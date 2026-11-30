@@ -68,6 +68,7 @@
 #include "e_lib.h"
 #include "e_args.h"
 #include "e_player.h"
+#include "v_misc.h"
 
 // The following array holds the recoil values         // phares
 // haleyjd 08/18/08: recoil moved into weaponinfo
@@ -81,9 +82,34 @@
 //
 void P_SetPspritePtr(const player_t &player, pspdef_t *psp, statenum_t stnum)
 {
+    static int recursionValue;
+    class ScopedStackIncrement
+    {
+    public:
+        ScopedStackIncrement() { ++recursionValue; }
+        ~ScopedStackIncrement() { --recursionValue; }
+
+        int get() const { return recursionValue; }
+
+    } recursion;
+
+    if(recursion.get() >= 2500) // NOTE: this may need to be reduced
+    {
+        doom_printf(FC_ERROR "Warning: Weapon State Recursion Suspected");
+        return;
+    }
+    int iteration = 0;
     // haleyjd 06/22/13: rewrote again to use actionargs structure
     do
     {
+        // Do not use the seenstates mechanism from Mobj, because that's too sensitive.
+        // Do not use realtime, because we need to be deterministic.
+        ++iteration;
+        if(iteration > 100000)
+        {
+            doom_printf(FC_ERROR "Warning: Weapon State Runaway Loop Suspected");
+            return;
+        }
         state_t *state;
 
         if(!stnum)
