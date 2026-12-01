@@ -221,7 +221,13 @@ public:
                         node->right = nullptr;
 
                     minnode->left  = node->left;
-                    minnode->right = node->right;
+                    // the leftmost node from a left-going descent may still have up to ONE child, on the right. No more
+                    // than that, as that would cause rebalancing. So if minnode has a right, just chain the
+                    // to-be-removed node's right after this right child.
+                    if(minnode->right)  
+                        minnode->right->right = node->right;
+                    else
+                        minnode->right = node->right;
 
                     efree(node);
                 }
