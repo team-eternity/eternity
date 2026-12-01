@@ -98,7 +98,7 @@ static MetaTable e_effectsTable;
 // Add an item effect from a cfg_t definition.
 //
 static void          E_convertKeywordEnumsToStrings(MetaTable &table);
-static itemeffect_t *E_addItemEffect(cfg_t *cfg, const char *const cfgSecName, const int secNum)
+static itemeffect_t *E_addItemEffect(cfg_t *cfg, const char *const cfgSecName, const int secNum, int classId)
 {
     itemeffect_t *table;
     const char   *name = cfg_title(cfg);
@@ -108,7 +108,7 @@ static itemeffect_t *E_addItemEffect(cfg_t *cfg, const char *const cfgSecName, c
         table = new itemeffect_t(name);
         e_effectsTable.addObject(table);
     }
-    else if(table->getInt(keyClass, ITEMFX_NONE) != secNum)
+    else if(table->getInt(keyClass, ITEMFX_NONE) != classId)
     {
         E_EDFLoggedWarning(2,
                            "E_addItemEffect: Multiple item effects with same name "
@@ -622,7 +622,7 @@ static void E_processItemEffects(cfg_t *cfg)
         // process each section of the current type
         for(unsigned int secNum = 0; secNum < numSections; secNum++)
         {
-            auto newEffect = E_addItemEffect(cfg_getnsec(cfg, cfgSecName, secNum), cfgSecName, secNum);
+            auto newEffect = E_addItemEffect(cfg_getnsec(cfg, cfgSecName, secNum), cfgSecName, secNum, i);
 
             // add the item effect type and name as properties
             newEffect->setInt(keyClass, i);
