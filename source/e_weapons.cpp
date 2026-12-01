@@ -1329,7 +1329,7 @@ static void E_processWeapon(weapontype_t i, cfg_t *const weaponsec, cfg_t *pcfg,
         if((tempfloat = cfg_getfloat(weaponsec, ITEM_WPN_SELECTORDER)) >= 0)
         {
             const fixed_t tempfixed = M_DoubleToFixed(tempfloat);
-            E_insertSelectOrderNode(tempfixed, &wp, !def);
+            E_insertSelectOrderNode(tempfixed, &wp, !def || inherits);
             wp.sortorder = tempfixed;
         }
     }
@@ -1366,7 +1366,7 @@ static void E_processWeapon(weapontype_t i, cfg_t *const weaponsec, cfg_t *pcfg,
             else
             {
                 fixed_t tempfixed = M_DoubleToFixed(tempfloat);
-                E_insertWeaponSlotNode(tempint, tempfixed, &wp, !def);
+                E_insertWeaponSlotNode(tempint, tempfixed, &wp, !def || inherits);
                 wp.defaultslotindex = tempint;
                 wp.defaultslotrank  = tempfixed;
             }
