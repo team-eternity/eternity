@@ -1060,7 +1060,8 @@ static int E_LineSpecCB(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *res
     int   num;
     char *endptr;
 
-    num = static_cast<int>(strtol(value, &endptr, 0));
+    errno = 0;
+    num   = static_cast<int>(strtol(value, &endptr, 0));
 
     // check if value is a number or not
     if(*endptr != '\0')
