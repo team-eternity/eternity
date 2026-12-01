@@ -125,12 +125,12 @@ static pslope_t *P_MakeSlope(const v3float_t &v1, const v3float_t &v2, const v3f
     }
     float delta_a = v1.z * v2.y + v2.z * v3.y + v3.z * v1.y - v3.z * v2.y - v2.z * v1.y - v1.z * v3.y;
     float delta_b = v1.x * v2.z + v2.x * v3.z + v3.x * v1.z - v3.x * v2.z - v2.x * v1.z - v1.x * v3.z;
-    float delta_c = v1.x * v2.y * v3.z + v2.x * v3.y * v1.z + v3.x * v1.y * v2.z - v3.x * v2.y * v1.z -
-                    v2.x * v1.y * v3.z - v1.x * v3.y * v2.z;
+    //    float delta_c = v1.x * v2.y * v3.z + v2.x * v3.y * v1.z + v3.x * v1.y * v2.z - v3.x * v2.y * v1.z -
+    //                    v2.x * v1.y * v3.z - v1.x * v3.y * v2.z;
 
     float a = delta_a / delta;
     float b = delta_b / delta;
-    float c = delta_c / delta;
+    //    float c = delta_c / delta;
 
     pslope_t *ret = ecalloctag(pslope_t *, 1, sizeof(pslope_t), PU_LEVEL, nullptr);
 
@@ -653,7 +653,7 @@ void P_SpawnSectorPlaneEquationSlopes(const UDMFSetupSettings &setupSettings)
     for(int i = 0; i < numsectors; ++i)
     {
         sector_t &sector = sectors[i];
-        if(!sector.linecount)   // phantom sectors don't matter; we use a line
+        if(!sector.linecount) // phantom sectors don't matter; we use a line
             continue;
         for(surf_e surf : SURFS)
         {
@@ -666,14 +666,13 @@ void P_SpawnSectorPlaneEquationSlopes(const UDMFSetupSettings &setupSettings)
             // where: m = -a/c, n = -b/c, p = -d/c
 
             const double m = -a / c, n = -b / c, p = -d / c;
-            
-            
+
             // Pick a vertex for the origin
             const vertex_t *vertex = sector.lines[0]->v1;
             v3float_t       origin = { .x = vertex->fx, .y = vertex->fy };
 
-            origin.z = m * origin.x + n * origin.y + p;
-            v2float_t direction = { (float)m, (float)n };
+            origin.z             = m * origin.x + n * origin.y + p;
+            v2float_t direction  = { (float)m, (float)n };
             direction           /= direction.abs();
             const float zdelta   = m * direction.x + n * direction.y;
 

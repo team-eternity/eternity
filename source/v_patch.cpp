@@ -248,11 +248,11 @@ void V_drawPatchColumnTL(const cb_patch_column_t &patchcol)
 //
 void V_drawPatchColumnTRTL(const cb_patch_column_t &patchcol)
 {
-    int          count;
-    byte        *dest; // killough
-    fixed_t      frac; // killough
-    fixed_t      fracstep;
-    unsigned int fg, bg;
+    int     count;
+    byte   *dest; // killough
+    fixed_t frac; // killough
+    fixed_t fracstep;
+    //    unsigned int fg, bg;
 
     if((count = patchcol.y2 - patchcol.y1 + 1) <= 0)
         return; // Zero length, column does not exceed a pixel.
@@ -306,11 +306,11 @@ void V_drawPatchColumnTRTL(const cb_patch_column_t &patchcol)
 //
 void V_drawPatchColumnAdd(const cb_patch_column_t &patchcol)
 {
-    int          count;
-    byte        *dest; // killough
-    fixed_t      frac; // killough
-    fixed_t      fracstep;
-    unsigned int a, b;
+    int     count;
+    byte   *dest; // killough
+    fixed_t frac; // killough
+    fixed_t fracstep;
+    //    unsigned int a, b;
 
     if((count = patchcol.y2 - patchcol.y1 + 1) <= 0)
         return; // Zero length, column does not exceed a pixel.
@@ -370,11 +370,11 @@ void V_drawPatchColumnAdd(const cb_patch_column_t &patchcol)
 //
 void V_drawPatchColumnAddTR(const cb_patch_column_t &patchcol)
 {
-    int          count;
-    byte        *dest; // killough
-    fixed_t      frac; // killough
-    fixed_t      fracstep;
-    unsigned int a, b;
+    int     count;
+    byte   *dest; // killough
+    fixed_t frac; // killough
+    fixed_t fracstep;
+    //    unsigned int a, b;
 
     if((count = patchcol.y2 - patchcol.y1 + 1) <= 0)
         return; // Zero length, column does not exceed a pixel.
