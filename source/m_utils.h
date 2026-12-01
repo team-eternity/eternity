@@ -83,6 +83,15 @@ inline static const char8_t *u8char(const char *text)
     return reinterpret_cast<const char8_t *>(text);
 }
 
+// Prevent relying on undefined behavior when trying to shift to a number outside the 0-31 range
+// Use same behavior as observed on my GCC on x64 on Linux.
+inline static int32_t M_safeLeftShift(int32_t value, int32_t power)
+{
+    if(power >= 32) // in practice interpreted as shifting too much so it all remains zero
+        return 0;
+    return value << (power & 0x1f); // in practice looking at the 5 least significant bits all the time
+}
+
 #endif
 
 // EOF

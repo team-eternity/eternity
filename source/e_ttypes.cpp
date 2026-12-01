@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -44,6 +44,7 @@
 #include "doomstat.h"
 #include "i_system.h"
 #include "m_random.h"
+#include "m_utils.h"
 #include "p_enemy.h"
 #include "p_mobj.h"
 #include "p_partcl.h"
@@ -931,12 +932,12 @@ static void E_TerrainHit(const ETerrain *terrain, Mobj *thing, fixed_t z, const 
             }
 
             if(splash->chunkxvelshift != -1)
-                mo->momx = P_SubRandom(pr_splash) << splash->chunkxvelshift;
+                mo->momx = M_safeLeftShift(P_SubRandom(pr_splash), splash->chunkxvelshift);
             if(splash->chunkyvelshift != -1)
-                mo->momy = P_SubRandom(pr_splash) << splash->chunkyvelshift;
+                mo->momy = M_safeLeftShift(P_SubRandom(pr_splash), splash->chunkyvelshift);
             mo->momz = splash->chunkbasezvel;
             if(splash->chunkzvelshift != -1)
-                mo->momz += P_Random(pr_splash) << splash->chunkzvelshift;
+                mo->momz += M_safeLeftShift(P_Random(pr_splash), splash->chunkzvelshift);
         }
 
         // some terrains may awaken enemies when hit
