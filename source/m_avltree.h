@@ -215,19 +215,20 @@ public:
                     else
                         prev->right = minnode;
 
-                    if(minparent != nullptr)
-                        minparent->left = nullptr;
-                    else if(minnode == node->right)
-                        node->right = nullptr;
+                    // minnode will never have a "left", so just replace it with node's
+                    minnode->left = node->left;
 
-                    minnode->left  = node->left;
-                    // the leftmost node from a left-going descent may still have up to ONE child, on the right. No more
-                    // than that, as that would cause rebalancing. So if minnode has a right, just chain the
-                    // to-be-removed node's right after this right child.
-                    if(minnode->right)  
-                        minnode->right->right = node->right;
-                    else
-                        minnode->right = node->right;
+                    // minnode will have at most a leaf on the "right" (only alternative is nothing)
+                    // minparent == nullptr means only that minnode was node's immediate "right".
+                    // So the work is done then.
+
+                    if(minparent != nullptr)
+                    {
+                        // But if minparent exists: minnode replaces node, minnode's leaf replaces
+                        // minnode
+                        minparent->left = minnode->right;
+                        minnode->right  = node->right;
+                    }
 
                     efree(node);
                 }
