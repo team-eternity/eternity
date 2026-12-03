@@ -1428,9 +1428,21 @@ void A_FireCustomBullets(actionargs_t *actionargs)
             const angle_t pitch = static_cast<angle_t>(
                 (static_cast<int64_t>(P_SubRandomEx(pr_custommisfire, ANG_VALS)) * vertical) / (ANG_VALS * 2));
             // convert pitch to the same "unit" as slope, then add it on
-            slope += finetangent[(ANG90 - pitch) >> ANGLETOFINESHIFT];
+            const unsigned fineangle = (ANG90 - pitch) >> ANGLETOFINESHIFT;
+            if(fineangle < earrlen(finetangent))
+            {
+                slope += finetangent[fineangle];
 
-            P_LineAttack(mo, angle, MISSILERANGE, slope, dmg, pufftype);
+                P_LineAttack(mo, angle, MISSILERANGE, slope, dmg, pufftype);
+            }
+            else
+            {
+                // Shoot backwards if pitch is so wide!
+                // 4096 - 8191 the other side
+                slope -= finetangent[fineangle - earrlen(finetangent)];
+
+                P_LineAttack(mo, angle + ANG180, MISSILERANGE, slope, dmg, pufftype);
+            }
         }
         else if(accurate <= CBA_NEVER || accurate == CBA_MONSTER)
         {
