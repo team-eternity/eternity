@@ -784,7 +784,7 @@ byte V_FindBestColor(const byte *palette, int r, int g, int b)
 bool          flexTranInit = false;
 unsigned int  Col2RGB8[65][256];
 unsigned int *Col2RGB8_LessPrecision[65];
-byte          RGB32k[32][32][32];
+byte          RGB32k[32 * 32 * 32];
 
 static unsigned int Col2RGB8_2[63][256];
 
@@ -820,7 +820,7 @@ void V_InitFlexTranTable(const byte *palette)
         {
             for(b = 0; b < 32; ++b)
             {
-                RGB32k[r][g][b] = V_FindBestColor(palette, MAKECOLOR(r), MAKECOLOR(g), MAKECOLOR(b));
+                RGB32k[r * 32 * 32 + g * 32 + b] = V_FindBestColor(palette, MAKECOLOR(r), MAKECOLOR(g), MAKECOLOR(b));
             }
         }
     }

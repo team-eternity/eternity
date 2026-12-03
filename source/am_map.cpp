@@ -1545,7 +1545,7 @@ static void AM_putWuDot(int x, int y, int color, int weight)
     fg    = fg2rgb[color];
     bg    = bg2rgb[*dest];
     fg    = (fg + bg) | 0x1f07c1f;
-    *dest = RGB32k[0][0][fg & (fg >> 15)];
+    *dest = RGB32k[fg & (fg >> 15)];
 }
 
 // Given 65536, we need 2048; 65536 / 2048 == 32 == 2^5

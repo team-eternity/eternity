@@ -247,7 +247,7 @@ static void R_DrawSpanTL_8(const cb_span_t &span)
     {
         t      = span.bg2rgb[*dest] + span.fg2rgb[colormap[source[((xf >> xshift) & xmask) | (yf >> yshift)]]];
         t     |= 0x01f07c1f;
-        *dest  = RGB32k[0][0][t & (t >> 15)];
+        *dest  = RGB32k[t & (t >> 15)];
         dest  += linesize;
         xf    += xs;
         yf    += ys;
@@ -273,7 +273,7 @@ static void R_DrawSpanTL_8_GEN(const cb_span_t &span)
     {
         t      = span.bg2rgb[*dest] + span.fg2rgb[colormap[source[((xf >> xshift) & xmask) | (yf >> yshift)]]];
         t     |= 0x01f07c1f;
-        *dest  = RGB32k[0][0][t & (t >> 15)];
+        *dest  = RGB32k[t & (t >> 15)];
         dest  += linesize;
         xf    += xs;
         yf    += ys;
@@ -303,7 +303,7 @@ static void R_DrawSpanTL_8_NPOT(const cb_span_t &span)
 
         t      = span.bg2rgb[*dest] + span.fg2rgb[colormap[source[x * height + y]]];
         t     |= 0x01f07c1f;
-        *dest  = RGB32k[0][0][t & (t >> 15)];
+        *dest  = RGB32k[t & (t >> 15)];
         dest  += linesize;
         xf    += xs;
         yf    += ys;
@@ -334,7 +334,7 @@ static void R_DrawSpanAdd_8(const cb_span_t &span)
         a     &= 0x3fffffff;
         b      = b - (b >> 5);
         a     |= b;
-        *dest  = RGB32k[0][0][a & (a >> 15)];
+        *dest  = RGB32k[a & (a >> 15)];
         dest  += linesize;
         xf    += xs;
         yf    += ys;
@@ -366,7 +366,7 @@ static void R_DrawSpanAdd_8_GEN(const cb_span_t &span)
         a     &= 0x3fffffff;
         b      = b - (b >> 5);
         a     |= b;
-        *dest  = RGB32k[0][0][a & (a >> 15)];
+        *dest  = RGB32k[a & (a >> 15)];
         dest  += linesize;
         xf    += xs;
         yf    += ys;
@@ -402,7 +402,7 @@ static void R_DrawSpanAdd_8_NPOT(const cb_span_t &span)
         a     &= 0x3fffffff;
         b      = b - (b >> 5);
         a     |= b;
-        *dest  = RGB32k[0][0][a & (a >> 15)];
+        *dest  = RGB32k[a & (a >> 15)];
         dest  += linesize;
         xf    += xs;
         yf    += ys;
@@ -624,7 +624,7 @@ static void R_DrawSpanTLMasked_8(const cb_span_t &span)
         {
             t      = span.bg2rgb[*dest] + span.fg2rgb[colormap[source[i]]];
             t     |= 0x01f07c1f;
-            *dest  = RGB32k[0][0][t & (t >> 15)];
+            *dest  = RGB32k[t & (t >> 15)];
         }
         xf   += xs;
         yf   += ys;
@@ -656,7 +656,7 @@ static void R_DrawSpanTLMasked_8_GEN(const cb_span_t &span)
         {
             t      = span.bg2rgb[*dest] + span.fg2rgb[colormap[source[i]]];
             t     |= 0x01f07c1f;
-            *dest  = RGB32k[0][0][t & (t >> 15)];
+            *dest  = RGB32k[t & (t >> 15)];
         }
         xf   += xs;
         yf   += ys;
@@ -693,7 +693,7 @@ static void R_DrawSpanTLMasked_8_NPOT(const cb_span_t &span)
         {
             t      = span.bg2rgb[*dest] + span.fg2rgb[colormap[source[i]]];
             t     |= 0x01f07c1f;
-            *dest  = RGB32k[0][0][t & (t >> 15)];
+            *dest  = RGB32k[t & (t >> 15)];
         }
         xf   += xs;
         yf   += ys;
@@ -729,7 +729,7 @@ static void R_DrawSpanAddMasked_8(const cb_span_t &span)
             a     &= 0x3fffffff;
             b      = b - (b >> 5);
             a     |= b;
-            *dest  = RGB32k[0][0][a & (a >> 15)];
+            *dest  = RGB32k[a & (a >> 15)];
         }
         xf   += xs;
         yf   += ys;
@@ -767,7 +767,7 @@ static void R_DrawSpanAddMasked_8_GEN(const cb_span_t &span)
             a     &= 0x3fffffff;
             b      = b - (b >> 5);
             a     |= b;
-            *dest  = RGB32k[0][0][a & (a >> 15)];
+            *dest  = RGB32k[a & (a >> 15)];
         }
         xf   += xs;
         yf   += ys;
@@ -810,7 +810,7 @@ static void R_DrawSpanAddMasked_8_NPOT(const cb_span_t &span)
             a     &= 0x3fffffff;
             b      = b - (b >> 5);
             a     |= b;
-            *dest  = RGB32k[0][0][a & (a >> 15)];
+            *dest  = RGB32k[a & (a >> 15)];
         }
         xf   += xs;
         yf   += ys;
@@ -844,7 +844,7 @@ struct Sampler
 
             t  = span.bg2rgb[bgColor] + span.fg2rgb[fgColor];
             t |= 0x01f07c1f;
-            return RGB32k[0][0][t & (t >> 15)];
+            return RGB32k[t & (t >> 15)];
         }
     };
 
@@ -861,7 +861,7 @@ struct Sampler
             a &= 0x3fffffff;
             b  = b - (b >> 5);
             a |= b;
-            return RGB32k[0][0][a & (a >> 15)];
+            return RGB32k[a & (a >> 15)];
         }
     };
 };
