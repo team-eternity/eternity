@@ -1334,9 +1334,9 @@ angle_t R_WadToAngle(int wadangle)
     // angles. This is important for ACS scripts, including those from Hexen, where you'd get
     // off-by-one errors with byte and fixed-point angles.
     if(demo_version >= 403 && wadangle % 45 == 0)
-        return wadangle / 45 * ANG45;
+        return wadangle / 45 * (angle_t)ANG45;
 
-    return (demo_version < 302) ? (wadangle / 45) * ANG45 : wadangle * (ANG45 / 45);
+    return (demo_version < 302) ? (wadangle / 45) * (angle_t)ANG45 : wadangle * ((angle_t)ANG45 / 45);
 }
 
 //
