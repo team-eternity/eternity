@@ -366,7 +366,7 @@ static double CustomAccelerateMouse(int val)
 static void I_ReadMouse(SDL_Window *window)
 {
     int          x, y;
-    event_t      ev;
+    event_t      ev             = {};
     static Uint8 previous_state = 137;
     Uint8        state;
 
