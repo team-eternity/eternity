@@ -287,6 +287,10 @@ struct mapthinghexen_t
     byte    args[NUMHXTARGS];
 };
 
+#if defined(_MSC_VER) || defined(__GNUC__)
+#pragma pack(pop)
+#endif
+
 // haleyjd 03/03/07: New mapthing_t structure. The structures above are used to
 // read things from the wad lump, but this new mapthing_t is used to store the
 // data in memory now. This eliminates some weirdness and redundancies
@@ -314,10 +318,6 @@ struct mapthing_t
     int recordnum; // for ExtraData hashing
     int next;
 };
-
-#if defined(_MSC_VER) || defined(__GNUC__)
-#pragma pack(pop)
-#endif
 
 #endif // __DOOMDATA__
 
