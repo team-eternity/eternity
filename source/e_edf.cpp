@@ -1133,7 +1133,9 @@ static void E_ProcessSpriteVars(cfg_t *cfg)
     sprnum = E_SpriteNumForName(str);
     if(sprnum == -1)
     {
-        E_EDFLoggedErr(2, "E_ProcessSpriteVars: invalid blank sprite name: '%s'\n", str);
+        if(!E_ProcessSingleSprite(str))
+            E_EDFLoggedErr(2, "E_ProcessSpriteVars: invalid blank sprite name: '%s'\n", str);
+        sprnum = E_SpriteNumForName(str);
     }
     E_EDFLogPrintf("\t\tSet sprite %s(#%d) as blank sprite\n", str, sprnum);
     blankSpriteNum = sprnum;
@@ -1599,11 +1601,11 @@ static void E_DoEDFProcessing(cfg_t *cfg, bool firsttime)
     E_ProcessDamageTypes(cfg);
     E_PrepareMorphTypes(cfg);
 
-    // process frame and thing definitions (made dynamic 11/06/11)
-    E_ProcessStatesAndThings(cfg);
-
     // process sprite-related variables (made dynamic 11/21/11)
     E_ProcessSpriteVars(cfg);
+
+    // process frame and thing definitions (made dynamic 11/06/11)
+    E_ProcessStatesAndThings(cfg);
 
     // process hitscan puff effects
     E_ProcessPuffs(cfg);

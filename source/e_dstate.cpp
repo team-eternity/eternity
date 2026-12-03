@@ -1027,6 +1027,12 @@ static void doText(pstate_t *ps)
         DLListItem<estatebuf_t> *link;
         int                      statenum;
 
+        if(sprnum == -1)
+        {
+            E_EDFLoggedWarning(2, "Invalid sprite %s\n", ps->tokenbuffer->constPtr());
+            sprnum = blankSpriteNum;
+        }
+
         link = DSP.curbufstate;
 
         // if we are on a label, all the labels until we reach the next state
@@ -1263,6 +1269,9 @@ static void DoPSNeedStateFrames(pstate_t *ps)
                         ps->error = true;
                         return;
                     }
+
+                    if(states[statenum]->sprite == blankSpriteNum)
+                        states[statenum]->frame = 0;
 
                     if(statenum != NUMSTATES - 1)
                         states[statenum]->nextstate = statenum + 1;
