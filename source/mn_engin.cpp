@@ -983,6 +983,8 @@ bool MN_Responder(event_t *ev)
                         current_menu->selected = MN_FindFirstSelectable(current_menu);
                         cancelsnd              = true;       // paging makes a sound already, so remember this
                         MN_PageMenu(current_menu->prevpage); // modifies current_menu!
+                        if(!MN_isSelectable(*current_menu))
+                            break;
                     }
                     else if(current_menu->nextpage)
                     {
@@ -1034,6 +1036,8 @@ bool MN_Responder(event_t *ev)
                         current_menu->selected = MN_FindLastSelectable(current_menu);
                         cancelsnd              = true;       // don't make a double sound below
                         MN_PageMenu(current_menu->nextpage); // modifies current_menu!
+                        if(!MN_isSelectable(*current_menu))
+                            break;
                     }
                     else if(current_menu->prevpage)
                     {
