@@ -460,13 +460,13 @@ damagetype Fire { num 27 }
 // EMPTYMOBJ macro from Doom Retro's info.c
 thingtype DREmptyMobj : Mobj
 {
-   // Basically everything is just null
+   // Basically everything is just null except mass which must be nonzero in Eternity
    spawnhealth          0
    reactiontime         0
    radius               0.0
    height               0.0
    correct_height       0.0
-   mass                 0
+   mass                 1
 }
 
 thingtype DRExtraMobj00 : DREmptyMobj, -1, 151 {}
