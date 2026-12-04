@@ -266,8 +266,14 @@ static menuitem_t *MN_CreateMenuItems(cfg_t *menuSec, unsigned &itemCount)
         items[i].description    = items[i].dyndescription;
 
         // set command
+        // start with a safe empty string. Don't also set dyndata because that's for dynamic allocation.
         if((tempstr = cfg_getstr(itemSec, ITEM_MNITEM_CMD)))
             items[i].data = items[i].dyndata = estrdup(tempstr);
+        if(!items[i].data && items[i].type != it_gap && items[i].type != it_title && items[i].type != it_info)
+        {
+            E_EDFLoggedErr(3, "Missing 'cmd' entry for active item '%s' of menu '%s'\n", items[i].description,
+                           cfg_title(menuSec));
+        }
 
         // set patch
         if((tempstr = cfg_getstr(itemSec, ITEM_MNITEM_PATCH)))
