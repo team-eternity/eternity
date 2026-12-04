@@ -817,12 +817,15 @@ static void ST_drawCommonWidgets(int alpha)
     int i;
 
     // jff 2/16/98 make color of ammo depend on amount
-    if(w_ready.num * 100 < ammo_red * w_ready.max)
-        STlib_updateNum(&w_ready, cr_red, alpha);
-    else if(w_ready.num * 100 < ammo_yellow * w_ready.max)
-        STlib_updateNum(&w_ready, cr_gold, alpha);
-    else
-        STlib_updateNum(&w_ready, cr_green, alpha);
+    if(w_ready.num != INT_MIN)
+    {
+        if(w_ready.num * 100 < ammo_red * w_ready.max)
+            STlib_updateNum(&w_ready, cr_red, alpha);
+        else if(w_ready.num * 100 < ammo_yellow * w_ready.max)
+            STlib_updateNum(&w_ready, cr_gold, alpha);
+        else
+            STlib_updateNum(&w_ready, cr_green, alpha);
+    }
 
     // jff 2/16/98 make color of health depend on amount
     if(w_health.n.num < health_red)
