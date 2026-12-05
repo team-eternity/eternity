@@ -2215,6 +2215,11 @@ void Mobj::serialize(SaveArchive &arc)
     P_ArchiveArray<int>(arc, counters, NUMMOBJCOUNTERS); // Counters
     P_ArchiveArray<int>(arc, args, NUMMTARGS);           // Arguments
 
+    if(arc.saveVersion() >= 27)
+    {
+        Archive_Skin(arc, skin);
+    }
+
     if(arc.isSaving()) // Saving
     {
         unsigned int temp, targetNum, tracerNum, enemyNum;
@@ -2268,8 +2273,9 @@ void Mobj::serialize(SaveArchive &arc)
                 P_SetSkin(P_GetDefaultSkin(&players[playernum]), playernum); // haleyjd
             }
         }
-        else
+        else if(arc.saveVersion() < 27)
         {
+            // printz 2026: now that we serialize skin, no need to reset it
             // haleyjd 09/26/04: restore monster skins
             // haleyjd 07/23/09: do not clear player->mo->skin here
             if(info->altsprite != -1)

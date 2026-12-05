@@ -286,14 +286,25 @@ void Archive_SpriteNum(SaveArchive &arc, spritenum_t &sprite)
     if(arc.saveVersion() >= 7)
     {
         qstring fieldname;
+        // IMPORTANT: use spritelist not sprnames, as the former also has S_SKIN sprites
         if(arc.isSaving())
-            fieldname = sprnames[sprite];
+            fieldname = spritelist[sprite];
         arc.archiveCachedString(fieldname);
         if(arc.isLoading())
         {
             sprite = E_SpriteNumForName(fieldname.constPtr());
             if(sprite == -1)
-                sprite = blankSpriteNum;
+            {
+                // It make be a S_SKIN sprite though
+                for(int i = NUMSPRITES; spritelist[i]; ++i)
+                    if(!strcasecmp(spritelist[i], fieldname.constPtr()))
+                    {
+                        sprite = i;
+                        break;
+                    }
+                if(sprite == -1)
+                    sprite = blankSpriteNum;
+            }
         }
     }
     else
