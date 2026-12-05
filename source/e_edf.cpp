@@ -191,7 +191,7 @@ static cfg_opt_t cast_sound_opts[] = {
 
 static cfg_opt_t cast_opts[] = {
     CFG_STR(ITEM_CAST_TYPE,  nullptr,         CFGF_NONE),
-    CFG_STR(ITEM_CAST_NAME,  "unknown",       CFGF_NONE),
+    CFG_STR(ITEM_CAST_NAME,  nullptr,         CFGF_NONE),
     CFG_BOOL(ITEM_CAST_SA,   false,           CFGF_NONE),
     CFG_SEC(ITEM_CAST_SOUND, cast_sound_opts, CFGF_MULTI|CFGF_NOCASE),
     CFG_END()
@@ -1277,13 +1277,10 @@ static void E_ProcessCast(cfg_t *cfg)
         castinfo->type = tempint;
         mobjinfo_t *mi = mobjinfo[castinfo->type];
 
-        // get cast name, if any -- the first seventeen entries can
-        // default to using the internal string editable via BEX strings
+        // get cast name, if any -- if null, they may be replaced by Dehacked strings, otherwise "unknown".
         tempstr = cfg_getstr(castsec, ITEM_CAST_NAME);
-        if(cfg_size(castsec, ITEM_CAST_NAME) == 0 && allInfoOrdered.getLength() <= 17)
-            castinfo->name = nullptr; // set from DeHackEd
-        else
-            castinfo->name = estrdup(tempstr); // store provided value
+        if(tempstr)
+            castinfo->name = estrdup(tempstr);
 
         // get stopattack flag (used by player)
         castinfo->stopattack = cfg_getbool(castsec, ITEM_CAST_SA);

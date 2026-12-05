@@ -387,18 +387,21 @@ static const char *oldnames[OLDCASTMAX] = {
 //
 static void F_StartCast()
 {
-    int i;
 
     // types are now set through EDF
 
     // haleyjd 04/17/09: check against max_castorder; don't trash memory.
 
     // if a cast name was left nullptr by EDF, it means we're going to
-    // use the old DeHackEd names
-    for(i = 0; i < OLDCASTMAX && i < max_castorder; i++)
+    // use the old DeHackEd names (or nullptr if beyond the index)
+    for(int i = 0; i < max_castorder; ++i)
     {
-        if(!castorder[i].name)
+        if(castorder[i].name)
+            continue;
+        if(i < OLDCASTMAX)
             castorder[i].name = estrdup(DEH_String(oldnames[i]));
+        else
+            castorder[i].name = "unknown";
     }
 
     wipegamestate = GS_NOSTATE; // force a screen wipe
