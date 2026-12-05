@@ -401,7 +401,7 @@ static void F_StartCast()
         if(i < OLDCASTMAX)
             castorder[i].name = estrdup(DEH_String(oldnames[i]));
         else
-            castorder[i].name = "unknown";
+            castorder[i].name = estrdup("unknown");
     }
 
     wipegamestate = GS_NOSTATE; // force a screen wipe

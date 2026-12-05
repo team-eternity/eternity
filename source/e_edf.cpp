@@ -1280,8 +1280,13 @@ static void E_ProcessCast(cfg_t *cfg)
         // get cast name, if any -- if null, they may be replaced by Dehacked strings, otherwise "unknown".
         tempstr = cfg_getstr(castsec, ITEM_CAST_NAME);
         if(tempstr)
-            castinfo->name = estrdup(tempstr);
-
+            E_ReplaceString(castinfo->name, estrdup(tempstr));
+        else
+        {
+            // Reset it and let the finale starter assign them
+            efree(castinfo->name);
+            castinfo->name = nullptr;
+        }
         // get stopattack flag (used by player)
         castinfo->stopattack = cfg_getbool(castsec, ITEM_CAST_SA);
 
