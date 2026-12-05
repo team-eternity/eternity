@@ -1109,7 +1109,7 @@ bool ST_IsHUDLike()
 // Frees old graphics resources, in case they were previously loaded. Needed for
 // runtime wad with status bar loading
 //
-static void ST_unloadOldGraphics(patch_t **faces)
+static void ST_unloadOldGraphics(patch_t **faces, bool *recreateWidgets)
 {
     for(int i = 0; i < 10; ++i)
     {
@@ -1118,6 +1118,8 @@ static void ST_unloadOldGraphics(patch_t **faces)
         efree(shortnum[i]);
         shortnum[i] = nullptr;
     }
+    if(tallpercent && recreateWidgets)
+        *recreateWidgets = true;
     efree(tallpercent);
     tallpercent = nullptr;
     for(int i = 0; i < NUMCARDS + 3; ++i)
@@ -1148,6 +1150,18 @@ static void ST_unloadOldGraphics(patch_t **faces)
         efree(fs_ammo[i]);
         fs_ammo[i] = nullptr;
     }
+
+    efree(inv_bar);
+    inv_bar = nullptr;
+    efree(inv_selectbox);
+    inv_selectbox = nullptr;
+    efree(inv_lgem1);
+    inv_lgem1 = nullptr;
+    efree(inv_lgem2);
+    inv_lgem2 = nullptr;
+    efree(inv_rgem1);
+    inv_rgem2 = nullptr;
+
     for(int i = 0; i < ST_NUMFACES; ++i)
     {
         efree(faces[i]);
@@ -1155,12 +1169,15 @@ static void ST_unloadOldGraphics(patch_t **faces)
     }
 }
 
+static void ST_createWidgets();
+
 static void ST_loadGraphics()
 {
     int  i;
     char namebuf[9];
 
-    ST_unloadOldGraphics(default_faces);
+    bool recreateWidgets = false;
+    ST_unloadOldGraphics(default_faces, &recreateWidgets);
 
     // Load the numbers, tall and short
     for(i = 0; i < 10; i++)
@@ -1224,6 +1241,10 @@ static void ST_loadGraphics()
     inv_rgem2     = PatchLoader::CacheName(wGlobalDir, "INVGEMR2", PU_STATIC);
 
     ST_CacheFaces(default_faces, "STF");
+
+    // Need to make sure widgets point to the right references
+    if(recreateWidgets)
+        ST_createWidgets();
 }
 
 //
