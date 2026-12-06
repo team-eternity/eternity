@@ -75,8 +75,8 @@ void A_SpawnObject(actionargs_t *actionargs)
     v3fixed_t  ofs, vel;
     Mobj      *mo;
 
-    thingtype = E_ArgAsThingNum(args, 0);
-    if(!mbf21_demo)
+    thingtype = E_ArgAsThingNumG0(args, 0);
+    if(!mbf21_demo || thingtype == -1)
         return;
 
     angle = E_ArgAsFixed(args, 1, 0);
@@ -152,8 +152,8 @@ void A_MonsterProjectile(actionargs_t *actionargs)
     angle_t    an;
     Mobj      *mo;
 
-    thingtype = E_ArgAsThingNum(args, 0);
-    if(!mbf21_demo || !actor->target)
+    thingtype = E_ArgAsThingNumG0(args, 0);
+    if(!mbf21_demo || !actor->target || thingtype == -1)
         return;
 
     angle       = E_ArgAsFixed(args, 1, 0);
@@ -679,8 +679,8 @@ void A_WeaponProjectile(actionargs_t *actionargs)
     angle_t    an;
     Mobj      *mo;
 
-    thingtype = E_ArgAsThingNum(args, 0);
-    if(!mbf21_demo || !player)
+    thingtype = E_ArgAsThingNumG0(args, 0);
+    if(!mbf21_demo || !player || thingtype == -1)
         return;
 
     angle       = E_ArgAsFixed(args, 1, 0);

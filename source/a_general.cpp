@@ -147,12 +147,15 @@ void A_MushroomEx(actionargs_t *actionargs)
     fixed_t    vrange, hrange;
     int        damage, radius;
 
-    thingtype  = E_ArgAsThingNum(args, 0);
+    thingtype  = E_ArgAsThingNumG0(args, 0);
     thingcount = E_ArgAsInt(args, 1, actor->damage);
     vrange     = E_ArgAsFixed(args, 2, 4 * FRACUNIT);
     hrange     = E_ArgAsFixed(args, 3, 1 * FRACUNIT / 2);
     damage     = E_ArgAsInt(args, 4, 128);
     radius     = E_ArgAsInt(args, 5, 128);
+
+    if(thingtype < 0 /* || ShotType == -1*/)
+        thingtype = E_SafeThingType(MT_FATSHOT);
 
     P_Mushroom(actor, thingtype, thingcount, vrange, hrange, damage, radius);
 }
