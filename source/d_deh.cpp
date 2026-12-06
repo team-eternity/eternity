@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -30,6 +30,7 @@
 #include "d_main.h" // haleyjd
 #include "doomstat.h"
 #include "e_args.h"
+#include "e_edf.h"
 #include "e_inventory.h"
 #include "e_lib.h"
 #include "e_player.h"
@@ -1520,6 +1521,11 @@ static void deh_procFrame(DWFILE *fpin, char *line, MetaTable &gatheredData)
             deh_LogPrintf(" - sprite = %ld\n", value);
             E_UpdateAddSpriteNameForNum(value, nullptr, 4, value >= DOOM_NUMSPRNAMES);
             states[indexnum]->sprite = (spritenum_t)E_SpriteNumForDEHNum(value);
+            if(states[indexnum]->sprite == -1)
+            {
+                deh_LogPrintf("Warning: invalid sprite for frame %d\n", indexnum);
+                states[indexnum]->sprite = blankSpriteNum;
+            }
             break;
         case dehstateid_frame: // Sprite subnumber
             deh_LogPrintf(" - frame = %ld\n", value);
