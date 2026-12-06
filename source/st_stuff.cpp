@@ -1160,6 +1160,8 @@ static void ST_unloadOldGraphics(patch_t **faces, bool *recreateWidgets)
     efree(inv_lgem2);
     inv_lgem2 = nullptr;
     efree(inv_rgem1);
+    inv_rgem1 = nullptr;
+    efree(inv_rgem2);
     inv_rgem2 = nullptr;
 
     for(int i = 0; i < ST_NUMFACES; ++i)
