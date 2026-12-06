@@ -607,6 +607,8 @@ int E_SpriteFrameCB(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
     {
         char *endptr;
 
+        errno = 0;
+
         *(int *)result = static_cast<int>(strtol(value, &endptr, 0));
 
         if(*endptr != '\0')
@@ -645,6 +647,7 @@ int E_IntOrFixedCB(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
     // test for a decimal point
     dotloc = strchr(value, '.');
 
+    errno = 0;
     if(dotloc)
     {
         // process a float and convert to fixed-point
@@ -777,6 +780,8 @@ int E_TranslucCB2(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
     // test for a percent sign (start looking at end)
     pctloc = strrchr(value, '%');
 
+    errno = 0;
+
     if(pctloc)
     {
         int pctvalue;
@@ -837,6 +842,8 @@ int E_TranslucCB2(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
 int E_ColorStrCB(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
 {
     char *endptr;
+
+    errno = 0;
 
     *(int *)result = (int)strtol(value, &endptr, 0);
 
