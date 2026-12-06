@@ -1726,6 +1726,8 @@ static EAmbience_t *ambience_chains[NUMAMBIENCECHAINS];
 EAmbience_t *E_AmbienceForNum(int num)
 {
     int          key = num % NUMAMBIENCECHAINS;
+    if(key < 0)
+        key += NUMAMBIENCECHAINS;
     EAmbience_t *cur = ambience_chains[key];
 
     while(cur && cur->index != num)
@@ -1742,6 +1744,8 @@ EAmbience_t *E_AmbienceForNum(int num)
 static void E_AddAmbienceToHash(EAmbience_t *amb)
 {
     int key = amb->index % NUMAMBIENCECHAINS;
+    if(key < 0)
+        key += NUMAMBIENCECHAINS;
 
     amb->next = ambience_chains[key];
 
