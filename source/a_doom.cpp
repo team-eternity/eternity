@@ -1537,7 +1537,7 @@ void A_BrainSpit(actionargs_t *actionargs)
     // spawn brain missile
     newmobj = P_SpawnMissile(mo, targ, SpawnShotType, mo->z + mo->info->missileheight);
     P_SetTarget<Mobj>(&newmobj->target, targ);
-    if(!newmobj->state->tics)
+    if(!newmobj->state || !newmobj->state->tics)
     {
         newmobj->remove();
         doom_printf(FC_ERROR "BrainSpit: invalid 0 tic spawn state");
