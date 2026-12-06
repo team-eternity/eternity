@@ -1235,6 +1235,12 @@ void A_CounterDiceRoll(actionargs_t *actionargs)
     {
         if(numdice < 0)
             return;
+        if(numdice >= 100000000)
+        {
+            // Empirically observed to take at least 500 ms, too much for gameplay.
+            doom_warningf("A_CounterDiceRoll: too many dice, would slow down execution");
+            return;
+        }
 
         for(int i = 0; i < numdice; i++)
             val += (P_Random(pr_setcounter) % numdicesides) + 1;
