@@ -349,8 +349,8 @@ static bool E_IsPatchUsed(vfont_t *font, patch_t *p)
         if(rover != font && rover->fontgfx)
         {
             // run down the font graphics
-            for(unsigned int j = 0; j < font->size; j++)
-                if(font->fontgfx[j] == p)
+            for(unsigned int j = 0; j < rover->size; j++)
+                if(rover->fontgfx[j] == p)
                     return true; // got a match
         }
     }
