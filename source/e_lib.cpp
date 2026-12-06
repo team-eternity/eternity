@@ -714,6 +714,8 @@ int E_TranslucCB(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
     // test for a percent sign (start looking at end)
     pctloc = strrchr(value, '%');
 
+    errno = 0;
+
     if(pctloc)
     {
         int pctvalue;
