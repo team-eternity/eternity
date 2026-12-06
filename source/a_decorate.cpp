@@ -625,7 +625,20 @@ void A_SeekerMissile(actionargs_t *actionargs)
 
     // change slope
     fixed_t dist = P_AproxDistance(dx - actor->x, dy - actor->y);
-    dist         = emax(dist / speed, 1);
+
+    if(speed)
+        dist = emax(dist / speed, 1);
+    else if(flags & SMF_CURSPEED)
+    {
+        // speed depends on a dynamic state (current velocity) so follow the same algorithm as P_MissileMomz of
+        // replacing 0 with 1.0 instead of failing early.
+        dist = emax(dist, 1);
+    }
+    else
+    {
+        doom_warningf("A_SeekerMissile: division by zero nominal speed");
+        return;
+    }
 
     if(flags & SMF_PRECISE)
         actor->momz = (dz + (dest->height >> 1) - actor->z) / dist;

@@ -497,6 +497,12 @@ void A_Tracer(actionargs_t *actionargs)
     if(!dest || dest->health <= 0)
         return;
 
+    if(!actor->info->speed)
+    {
+        doom_warningf("A_Tracer: division by zero");
+        return;
+    }
+
     fixed_t dx = getThingX(actor, dest);
     fixed_t dy = getThingY(actor, dest);
     fixed_t dz = getThingZ(actor, dest);
@@ -1532,6 +1538,12 @@ void A_BrainSpit(actionargs_t *actionargs)
     {
         newmobj->remove();
         doom_printf(FC_ERROR "BrainSpit: invalid 0 tic spawn state");
+        return;
+    }
+    if(!newmobj->momy)
+    {
+        newmobj->remove();
+        doom_warningf("BrainSpit: division by zero caused by nominal speed being too low");
         return;
     }
     newmobj->reactiontime = (int16_t)(((targ->y - mo->y) / newmobj->momy) / newmobj->state->tics);

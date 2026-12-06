@@ -842,6 +842,12 @@ void A_GenTracer(actionargs_t *actionargs)
     if(!dest || dest->health <= 0)
         return;
 
+    if(!actor->info->speed)
+    {
+        doom_warningf("A_GenTracer: division by zero");
+        return;
+    }
+
     // ioanch 20151230: portal-aware
     fixed_t dx = getThingX(actor, dest);
     fixed_t dy = getThingY(actor, dest);
