@@ -466,7 +466,7 @@ thingtype DREmptyMobj : Mobj
    radius               0.0
    height               0.0
    correct_height       0.0
-   mass                 1
+   mass                 0
 }
 
 thingtype DRExtraMobj00 : DREmptyMobj, -1, 151 {}

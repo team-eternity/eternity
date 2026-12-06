@@ -885,7 +885,10 @@ void A_VileAttack(actionargs_t *actionargs)
 
     // Deal initial damage and apply thrust
     P_DamageMobj(actor->target, actor, actor, initialdamage, initialdmgtype);
-    actor->target->momz = 1000 * thrustfactor / actor->target->info->mass;
+    if(actor->target->info->mass)
+        actor->target->momz = 1000 * thrustfactor / actor->target->info->mass;
+    else
+        actor->target->momz = 1000 * thrustfactor;
 
     an = actor->angle >> ANGLETOFINESHIFT;
 

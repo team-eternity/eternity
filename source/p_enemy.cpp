@@ -672,9 +672,9 @@ int P_Move(Mobj *actor, const dropoffType_e dropoff) // killough 9/12/98
 //
 bool P_SmartMove(Mobj *actor)
 {
-    Mobj          *target = actor->target;
-    int            on_lift, under_damage;
-    dropoffType_e dropoff = dropoffType_e::never; 
+    Mobj         *target = actor->target;
+    int           on_lift, under_damage;
+    dropoffType_e dropoff = dropoffType_e::never;
 
     // killough 9/12/98: Stay on a lift if target is on one
     on_lift = !getComp(comp_staylift) && target && target->health > 0 &&
@@ -1015,7 +1015,7 @@ static bool P_IsVisible(Mobj *actor, Mobj *mo, const angle_t fov)
     if(fov != ANG360)
     {
         const angle_t halffov = fov >> 1;
-        const angle_t an        = P_PointToAngle(actor->x, actor->y, mox, moy) - actor->angle;
+        const angle_t an      = P_PointToAngle(actor->x, actor->y, mox, moy) - actor->angle;
         if(an > (ANG180 - halffov) && an < (ANG180 + halffov) &&
            P_AproxDistance(mox - actor->x, moy - actor->y) > WAKEUPRANGE)
             return false;
@@ -1977,7 +1977,10 @@ CONSOLE_COMMAND(vilehit, cf_notnet | cf_level)
 
     S_StartSound(plyr->mo, sfx_barexp);
     P_DamageMobj(clip.linetarget, plyr->mo, plyr->mo, 20, MOD_UNKNOWN);
-    clip.linetarget->momz = 1000 * FRACUNIT / clip.linetarget->info->mass;
+    if(clip.linetarget->info->mass)
+        clip.linetarget->momz = 1000 * FRACUNIT / clip.linetarget->info->mass;
+    else
+        clip.linetarget->momz = 1000 * FRACUNIT;
 
     P_RadiusAttack(clip.linetarget, plyr->mo, 70, 70, MOD_UNKNOWN, 0);
 }

@@ -2412,7 +2412,7 @@ void P_DamageMobj(Mobj *target, Mobj *inflictor, Mobj *source, int damage, int m
         int16_t tf = GameModeInfo->thrustFactor;
 
         // SoM: restructured a bit
-        fixed_t  thrust = damage * (FRACUNIT >> 3) * tf / target->info->mass;
+        fixed_t  thrust = damage * (FRACUNIT >> 3) * tf / (target->info->mass ? target->info->mass : 1);
         unsigned ang;
 
         {

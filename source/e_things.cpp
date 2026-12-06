@@ -2810,11 +2810,7 @@ void E_ProcessThing(int i, cfg_t *const thingsec, cfg_t *pcfg, const bool def)
 
     // process mass
     if(IS_SET(ITEM_TNG_MASS))
-    {
         mobjinfo[i]->mass = cfg_getint(thingsec, ITEM_TNG_MASS);
-        if(!mobjinfo[i]->mass)
-            E_EDFLoggedErr(2, "E_ProcessThing: thing '%s': invalid zero mass\n", mobjinfo[i]->name);
-    }
 
     // 09/23/09: respawn properties
     if(IS_SET(ITEM_TNG_RESPAWNTIME))
