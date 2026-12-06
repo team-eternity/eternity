@@ -257,7 +257,7 @@ void A_MonsterMeleeAttack(actionargs_t *actionargs)
         return;
 
     damagebase = E_ArgAsInt(args, 0, 3);
-    damagemod  = E_ArgAsInt(args, 1, 8);
+    damagemod  = eclamp(E_ArgAsInt(args, 1, 8), 1, 256);
     hitsound   = E_ArgAsSound(args, 2);
     range      = E_ArgAsFixed(args, 3, actor->info->meleerange);
 

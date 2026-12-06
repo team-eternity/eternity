@@ -36,6 +36,7 @@
 #include "e_ttypes.h"
 #include "g_game.h"
 #include "m_bbox.h" // ioanch 20160108: portal aware block iterator
+#include "m_compare.h"
 #include "p_enemy.h"
 #include "p_info.h"
 #include "p_inter.h"
@@ -241,7 +242,7 @@ void A_SargAttack12(actionargs_t *actionargs)
     if(!actor->target)
         return;
 
-    mod = E_ArgAsInt(actionargs->args, 0, 10);
+    mod = eclamp(E_ArgAsInt(actionargs->args, 0, 10), 1, 256);
     mul = E_ArgAsInt(actionargs->args, 1, 4);
     // ioanch: also pufftype
     const char *pufftype = E_ArgAsString(actionargs->args, 2, nullptr);
