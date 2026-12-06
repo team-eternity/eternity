@@ -435,7 +435,7 @@ BDListItem<weaponslot_t> *E_FirstInSlot(const weaponslot_t *dummyslot)
 {
     // This should NEVER happen
     if(dummyslot->links.bdNext->isDummy())
-        I_Error("E_FirstInSlot: No weapon is first in slot (report to Altazimuth)\n");
+        I_Error("E_FirstInSlot: No weapon is first in slot (did you forget 'clear' in 'weaponslot'?)\n");
 
     return dummyslot->links.bdNext;
 }
