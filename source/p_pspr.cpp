@@ -1511,12 +1511,8 @@ void A_FirePlayerMissile(actionargs_t *actionargs)
     if(!(psp = actionargs->pspr))
         return;
 
-    thingnum = E_ArgAsThingNumG0(args, 0);
+    thingnum = E_ArgAsThingNum(args, 0);
     flags    = E_ArgAsFlags(args, 1, &fireplayermissile_flagset);
-
-    // validate thingtype
-    if(thingnum < 0 /* || thingnum == -1*/)
-        return;
 
     // decrement ammo if appropriate
     if(!(flags & FIREPLAYERMISSILE_NOAMMO))

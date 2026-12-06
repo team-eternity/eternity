@@ -147,7 +147,7 @@ void A_MushroomEx(actionargs_t *actionargs)
     fixed_t    vrange, hrange;
     int        damage, radius;
 
-    thingtype  = E_ArgAsThingNumG0(args, 0);
+    thingtype  = E_ArgAsThingNum(args, 0);
     thingcount = E_ArgAsInt(args, 1, actor->damage);
     vrange     = E_ArgAsFixed(args, 2, 4 * FRACUNIT);
     hrange     = E_ArgAsFixed(args, 3, 1 * FRACUNIT / 2);
@@ -538,7 +538,7 @@ void A_SpawnEx(actionargs_t *actionargs)
     if(P_Random(pr_spawnexchance) >= spawnchance)
         return; // look, ma, it's nothing!
 
-    thingtype = E_ArgAsThingNumG0(args, 0);
+    thingtype = E_ArgAsThingNum(args, 0);
     flags     = E_ArgAsFlags(args, 1, &spawnex_flagset);
     xpos      = E_ArgAsFixed(args, 2, 0);
     ypos      = E_ArgAsFixed(args, 3, 0);
