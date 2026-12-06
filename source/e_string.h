@@ -43,7 +43,6 @@ edf_string_t *E_CreateString(const char *value, const char *key, int num);
 edf_string_t *E_StringForName(const char *key);
 edf_string_t *E_GetStringForName(const char *key);
 edf_string_t *E_StringForNum(int num);
-edf_string_t *E_GetStringForNum(int num);
 
 const char *E_StringOrDehForName(const char *mnemonic);
 
