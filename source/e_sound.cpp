@@ -1036,11 +1036,13 @@ static void E_AddSequenceToNameHash(ESoundSeq_t *seq)
 //
 static void E_AddSequenceToNumHash(ESoundSeq_t *seq)
 {
-    unsigned int idx;
+    int idx;
 
     if(seq->type != SEQ_ENVIRONMENT)
     {
         idx = seq->index % NUM_EDFSEQ_CHAINS;
+        if(idx < 0)
+            idx += NUM_EDFSEQ_CHAINS;
 
         seq->numlinks.insert(seq, &edf_seq_numchains[idx]);
 
@@ -1058,6 +1060,8 @@ static void E_AddSequenceToNumHash(ESoundSeq_t *seq)
     else // environment sequences are hashed separately
     {
         idx = seq->index % NUM_EDFSEQ_ENVCHAINS;
+        if(idx < 0)
+            idx += NUM_EDFSEQ_ENVCHAINS;
 
         seq->numlinks.insert(seq, &edf_seq_envchains[idx]);
     }
@@ -1100,7 +1104,9 @@ ESoundSeq_t *E_SequenceForName(const char *name)
 //
 ESoundSeq_t *E_SequenceForNum(int id)
 {
-    unsigned int             key  = id % NUM_EDFSEQ_CHAINS;
+    int key = id % NUM_EDFSEQ_CHAINS;
+    if(key < 0)
+        key += NUM_EDFSEQ_CHAINS;
     DLListItem<ESoundSeq_t> *link = edf_seq_numchains[key];
 
     while(link && (*link)->index != id)
@@ -1119,7 +1125,7 @@ ESoundSeq_t *E_SequenceForNumType(int id, int type)
 {
     ESoundSeq_t *ret = nullptr;
 
-    if(id < NUM_SEQ_TRANSLATE)
+    if(id < NUM_SEQ_TRANSLATE && id >= 0)
     {
         switch(type)
         {
@@ -1142,7 +1148,9 @@ ESoundSeq_t *E_SequenceForNumType(int id, int type)
 //
 ESoundSeq_t *E_EnvironmentSequence(int id)
 {
-    unsigned int             key  = id % NUM_EDFSEQ_ENVCHAINS;
+    int key = id % NUM_EDFSEQ_ENVCHAINS;
+    if(key < 0)
+        key += NUM_EDFSEQ_ENVCHAINS;
     DLListItem<ESoundSeq_t> *link = edf_seq_envchains[key];
 
     while(link && (*link)->index != id)
