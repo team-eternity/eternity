@@ -2595,7 +2595,7 @@ static void deh_procStrings(DWFILE *fpin, char *line, MetaTable &gatheredData)
 
             deh_LogPrintf("* Increased buffer from to %d for buffer size %d\n", maxstrlen, (int)strlen(inbuffer));
 
-            holdstring = erealloc(char *, holdstring, maxstrlen * sizeof(*holdstring));
+            holdstring = erealloc(char *, holdstring, maxstrlen * sizeof(*holdstring) + 1);
         }
         // concatenate the whole buffer if continuation or the value iffirst
         strcat(holdstring, ptr_lstrip(((*holdstring) ? inbuffer : strval)));
