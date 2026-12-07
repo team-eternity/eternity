@@ -2393,15 +2393,18 @@ static void deh_procText(DWFILE *fpin, char *line, MetaTable &gatheredData)
     char        *line2 = nullptr;             // duplicate line for rerouting
     sfxinfo_t   *sfx;
 
-    // Ty 04/11/98 - Included file may have NOTEXT skip flag set
-    if(includenotext) // flag to skip included deh-style text
-    {
-        deh_LogPrintf("Skipped text block because of notext directive\n");
-
+    auto earlyReturnCleanup = [fpin, &inbuffer, line]() {
         strcpy(inbuffer, line);
 
         while(!fpin->atEof() && *inbuffer && (*inbuffer != ' '))
             fpin->getStr(inbuffer, sizeof(inbuffer)); // skip block
+    };
+
+    // Ty 04/11/98 - Included file may have NOTEXT skip flag set
+    if(includenotext) // flag to skip included deh-style text
+    {
+        deh_LogPrintf("Skipped text block because of notext directive\n");
+        earlyReturnCleanup();
 
         // Ty 05/17/98 - don't care if this fails
         return; // early return
@@ -2411,6 +2414,15 @@ static void deh_procText(DWFILE *fpin, char *line, MetaTable &gatheredData)
     sscanf(line, "%" DEH_MAXKEYLEN_FMT "s %i %i", key, &fromlen, &tolen);
 
     deh_LogPrintf("Processing Text (key=%s, from=%d, to=%d)\n", key, fromlen, tolen);
+
+    if(fromlen + tolen >= earrlen(inbuffer))
+    {
+        deh_LogPrintf("Skipped text block because lookup is too long\n");
+        earlyReturnCleanup();
+
+        // Ty 05/17/98 - don't care if this fails
+        return; // early return
+    }
 
     // killough 10/98: fix incorrect usage of feof
     {
