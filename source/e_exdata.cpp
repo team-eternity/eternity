@@ -1233,12 +1233,9 @@ static unsigned int E_EDSectorForRecordNum(int recnum)
 double E_NormalizeFlatAngle(double input)
 {
     // first account for negative angles
-    while(input < 0.0)
+    input = fmod(input, 360.0);
+    if(input < 0.0)
         input += 360.0;
-
-    // now account for super angles
-    while(input >= 360.0)
-        input -= 360.0;
 
     // now that we're between 0 and 359, reverse the angle...
     input = 360.0 - input;
