@@ -996,7 +996,7 @@ static void deh_procBexCodePointers(DWFILE *fpin, char *line, MetaTable &gathere
             break; // killough 11/98: really exit on blank line
 
         // killough 8/98: allow hex numbers in input:
-        if((3 != sscanf(inbuffer, "%s %i = %" DEH_MAXKEYLEN_FMT "s", key, &indexnum, mnemonic)) ||
+        if((3 != sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i = %" DEH_MAXKEYLEN_FMT "s", key, &indexnum, mnemonic)) ||
            strcasecmp(key, "FRAME")) // NOTE: different format from normal
         {
             deh_LogPrintf("Invalid BEX codepointer line - must start with 'FRAME': '%s'\n", inbuffer);
