@@ -524,8 +524,9 @@ static skin_t *P_NextSkin(int player)
 //
 static void P_InitMonsterSkins(void)
 {
-    if(!monster_skins)
-        monster_skins = ecalloctag(skin_t **, NUMSPRITES, sizeof(skin_t *), PU_STATIC, nullptr);
+    // Reallocate as needed if NUMSPRITES grows
+    monster_skins = erealloc(skin_t **, monster_skins, NUMSPRITES * sizeof(skin_t *));
+    memset(monster_skins, 0, NUMSPRITES * sizeof(skin_t *));
 }
 
 //
