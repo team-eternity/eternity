@@ -3041,7 +3041,7 @@ static char *ptr_lstrip(char *p) // point past leading whitespace
 //          optional space and a value, mostly an int. The passed
 //          pointer to hold the key must be DEH_MAXKEYLEN in size.
 
-static bool deh_GetData(char *s, char *k, int *l, char **strval)
+static bool deh_GetData(char *s, char k[DEH_MAXKEYLEN], int *l, char **strval)
 {
     char *t;                     // current char
     int   val = 0;               // to hold value of pair
@@ -3057,8 +3057,10 @@ static bool deh_GetData(char *s, char *k, int *l, char **strval)
             break;
         buffer[i] = *t; // copy it
     }
-
-    buffer[--i] = '\0'; // terminate the key before the '='
+    if(i <= 0)
+        okrc = false;
+    else
+        buffer[--i] = '\0'; // terminate the key before the '='
 
     if(!*t) // end of string with no equal sign
         okrc = false;
