@@ -305,6 +305,13 @@ static void P_consumeSpecial(player_t *activator, Mobj *special)
     }
 }
 
+static void P_invalidWeaponError(Mobj *special, const itemeffect_t *giver)
+{
+    doom_printf(FC_ERROR "Invalid weaponinfo given in weapongiver: '%s'\a\n", giver->getKey());
+    if(special)
+        special->remove();
+}
+
 //
 // Compat P_giveWeapon, to stop demos catching on fire for some reason
 //
@@ -316,6 +323,12 @@ static bool P_giveWeaponCompat(player_t &player, const itemeffect_t *giver, Item
     itemeffect_t *ammogiven  = nullptr;
     itemeffect_t *ammo       = nullptr;
     ammogiven                = giver->getNextKeyAndTypeEx(ammogiven, "ammogiven");
+
+    if(!wp) // would crash otherwise
+    {
+        P_invalidWeaponError(special, giver);
+        return false;
+    }
 
     int giveammo, dropammo, dmstayammo, coopstayammo;
     if(ammogiven)
@@ -423,9 +436,7 @@ static bool P_giveWeapon(player_t &player, const itemeffect_t *giver, ItemOrigin
     weaponinfo_t *wp       = E_WeaponForName(giver->getString("weapon", ""));
     if(!wp)
     {
-        doom_printf(FC_ERROR "Invalid weaponinfo given in weapongiver: '%s'\a\n", giver->getKey());
-        if(special)
-            special->remove();
+        P_invalidWeaponError(special, giver);
         return false;
     }
 
