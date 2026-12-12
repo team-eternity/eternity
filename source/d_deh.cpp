@@ -2448,6 +2448,7 @@ static void deh_procText(DWFILE *fpin, char *line, MetaTable &gatheredData)
     if(fromlen == 4 && tolen == 4)
     {
         i = 0;
+        D_BuildBEXTables();
         while(sprnames[i])                                          // null terminated list in info.c //jff 3/19/98
         {                                                           // check pointer
             if(!strncasecmp(deh_spritenames[i], inbuffer, fromlen)) // not first char
@@ -2792,6 +2793,7 @@ static void deh_procBexSprites(DWFILE *fpin, char *line, MetaTable &gatheredData
 
         if(!processAsNumber)
         {
+            D_BuildBEXTables();
             rover = 0;
             while(deh_spritenames[rover])
             {
