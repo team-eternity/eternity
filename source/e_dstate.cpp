@@ -1240,6 +1240,12 @@ static void DoPSNeedStateFrames(pstate_t *ps)
             // having the same line number.
             int i;
             int numstatestomake = (int)(ps->tokenbuffer->length());
+            if(!numstatestomake)
+            {
+                // Just throw errors from now on.
+                E_EDFLoggedErr(2, "DECORATE: invalid empty frames (\"\")\n");
+                return;
+            }
 
             for(i = 0; i < numstatestomake; ++i)
                 E_AddBufferedState(BUF_STATE, nullptr, ps->linenum);
