@@ -2411,9 +2411,21 @@ static void deh_procText(DWFILE *fpin, char *line, MetaTable &gatheredData)
     }
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(line, "%" DEH_MAXKEYLEN_FMT "s %i %i", key, &fromlen, &tolen);
+    if(sscanf(line, "%" DEH_MAXKEYLEN_FMT "s %i %i", key, &fromlen, &tolen) != 3)
+    {
+        deh_LogPrintf("Skipped text block because of missing length details\n");
+        earlyReturnCleanup();
+        return;
+    }
 
     deh_LogPrintf("Processing Text (key=%s, from=%d, to=%d)\n", key, fromlen, tolen);
+
+    if(static_cast<int>(fromlen) < 0 || static_cast<int>(tolen) < 0)
+    {
+        deh_LogPrintf("Skipped text block because of negative sizes\n");
+        earlyReturnCleanup();
+        return;
+    }
 
     if(fromlen + tolen >= earrlen(inbuffer))
     {
@@ -2438,6 +2450,13 @@ static void deh_procText(DWFILE *fpin, char *line, MetaTable &gatheredData)
                 inbuffer[totlen++] = c;
         }
         inbuffer[totlen] = '\0';
+    }
+
+    if(strlen(inbuffer) < fromlen)
+    {
+        deh_LogPrintf("Skipped text block because it's too short\n");
+        earlyReturnCleanup();
+        return;
     }
 
     // if the from and to are 4, this may be a sprite rename.  Check it
