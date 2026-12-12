@@ -3095,6 +3095,7 @@ void G_SetFastParms(int fast_pending)
     static PODCollection<int> originalStateTics;
     MetaSpeedSet             *mss;
 
+    size_t originalLength = originalStateTics.getLength();
     if(fast != fast_pending) // only change if necessary
     {
         if((fast = fast_pending))
@@ -3121,6 +3122,14 @@ void G_SetFastParms(int fast_pending)
         }
         else
         {
+            if(originalLength != static_cast<size_t>(NUMSTATES))
+            {
+                originalStateTics.resize(NUMSTATES);
+                // Populate the new originals with the given values
+                for(size_t i = originalLength; i < NUMSTATES; ++i)
+                    if(states[i]->flags & STATEF_SKILL5FAST)
+                        originalStateTics[i] = states[i]->tics;
+            }
             for(int i = 0; i < NUMSTATES; i++)
             {
                 if(states[i]->flags & STATEF_SKILL5FAST)
@@ -3132,6 +3141,21 @@ void G_SetFastParms(int fast_pending)
                 MetaTable *meta = mobjinfo[i]->meta;
                 if((mss = meta->getObjectKeyAndTypeEx<MetaSpeedSet>(speedsetKey)))
                     mobjinfo[i]->speed = mss->getNormalSpeed();
+            }
+        }
+    }
+    else if(fast && originalLength && NUMSTATES > originalLength)
+    {
+        originalStateTics.resize(NUMSTATES);
+        for(size_t i = originalLength; i < NUMSTATES; ++i)
+        {
+            if(states[i]->flags & STATEF_SKILL5FAST)
+            {
+                originalStateTics[i] = states[i]->tics;
+                // killough 4/10/98
+                // don't change 1->0 since it causes cycles
+                if(states[i]->tics != 1 || demo_compatibility)
+                    states[i]->tics >>= 1;
             }
         }
     }
