@@ -2581,7 +2581,7 @@ static void deh_procStrings(DWFILE *fpin, char *line, MetaTable &gatheredData)
     deh_LogPrintf("Processing extended string substitution\n");
 
     if(!holdstring)
-        holdstring = ecalloc(char *, maxstrlen, sizeof(*holdstring));
+        holdstring = ecalloc(char *, maxstrlen + 1, sizeof(*holdstring));
 
     *holdstring = '\0'; // empty string to start with
 
@@ -2625,7 +2625,7 @@ static void deh_procStrings(DWFILE *fpin, char *line, MetaTable &gatheredData)
         // but ones at the beginning of the next line will not, allowing
         // indentation in the file to read well without affecting the
         // string itself.
-        if(holdstring[strlen(holdstring) - 1] == '\\')
+        if(*holdstring && holdstring[strlen(holdstring) - 1] == '\\')
         {
             holdstring[strlen(holdstring) - 1] = '\0';
             continue; // ready to concatenate
