@@ -1907,13 +1907,23 @@ static void deh_procWeapon(DWFILE *fpin, char *line, MetaTable &gatheredData)
     strncpy(inbuffer, line, DEH_BUFFERMAX); // safe because line is same length when calling this
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum) != 2)
+    {
+        deh_LogPrintf("Bad 'Weapon' entry: missing index\n");
+        return;
+    }
     deh_LogPrintf("Processing Weapon at index %d: %s\n", indexnum, key);
 
     if(indexnum < 0 || indexnum >= NUMWEAPONS)
     {
         deh_LogPrintf("Bad weapon number %d of %d\n", indexnum, NUMWEAPONS);
         return; // haleyjd 10/08/06: bugfix!
+    }
+    weaponinfo_t *pweaponinfo = E_WeaponForDEHNum(indexnum);
+    if(!pweaponinfo)
+    {
+        deh_LogPrintf("Bad weapon number %d: not defined in EDF\n", indexnum);
+        return;
     }
 
     while(!fpin->atEof() && *inbuffer && (*inbuffer != ' '))
@@ -1931,7 +1941,7 @@ static void deh_procWeapon(DWFILE *fpin, char *line, MetaTable &gatheredData)
             continue;
         }
 
-        weaponinfo_t &weaponinfo = *E_WeaponForDEHNum(indexnum);
+        weaponinfo_t &weaponinfo = *pweaponinfo;
         // haleyjd: resolution adjusted for EDF
         const int dehweaponid = E_StrToNumLinear(deh_weapon, NUMDEHWEAPONIDS, key);
         switch(dehweaponid)
