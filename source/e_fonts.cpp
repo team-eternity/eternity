@@ -456,10 +456,9 @@ static void E_LoadLinearFont(vfont_t *font, const char *name, int fmt, bool requ
 
     if(!foundsize)
     {
-        E_EDFLoggedWarning(2, "Invalid lump dimensions for linear font %s\n", name);
-        if(!E_IsLinearLumpUsed(font, font->data))
-            efree(font->data);
-        font->data = nullptr; // This font won't be able to draw, too bad.
+        E_EDFLoggedErr(
+            2, "Invalid lump dimensions for linear font %s. Must be 128*i*i, with i within 5-32. Actual size is %d.\n",
+            name, size);
     }
 
     font->start = 0;
