@@ -423,7 +423,7 @@ bool P_SetMobjState(Mobj *mobj, statenum_t state)
 
         if(st->action)
         {
-            actionargs_t actionargs;
+            actionargs_t actionargs = {};
 
             actionargs.actiontype = actionargs_t::MOBJFRAME;
             actionargs.actor      = mobj;

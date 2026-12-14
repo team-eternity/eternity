@@ -1740,14 +1740,27 @@ void A_PlayerThunk(actionargs_t *actionargs)
     if(useammo)
         P_SubtractAmmo(*player, -1);
 
-    actionargs_t thunkargs;
-    thunkargs.actiontype = actionargs_t::WEAPONFRAME;
-    thunkargs.actor      = mo;
-    thunkargs.args       = ESAFEARGS(mo);
-    thunkargs.pspr       = actionargs->pspr;
+    actionargs_t thunkargs = {};
+    thunkargs.actiontype   = actionargs_t::WEAPONFRAME;
+    thunkargs.actor        = mo;
+    thunkargs.args         = ESAFEARGS(mo);
+    thunkargs.pspr         = actionargs->pspr;
+
+    // NOTE: we need to clear arg eval caches for thunking, because e.g. E_ArgAsStateNum and E_ArgAsStateNumNI may cache
+    // different conflicting values, and crashing or misbehavior is possible.
+    arglist_t backupArgs = {};
+    if(thunkargs.args)
+    {
+        memcpy(&backupArgs, thunkargs.args, sizeof(backupArgs));
+        for(int i = 0; i < EMAXARGS; ++i)
+            thunkargs.args->values[i].type = EVALTYPE_NONE;
+    }
 
     // execute the codepointer
     deh_bexptrs[cptrnum].cptr(&thunkargs);
+
+    if(thunkargs.args)
+        memcpy(thunkargs.args, &backupArgs, sizeof(backupArgs));
 
     // remove MIF_NOFACE
     mo->intflags &= ~MIF_NOFACE;
