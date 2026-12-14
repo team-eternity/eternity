@@ -1334,6 +1334,10 @@ static void deh_procThing(DWFILE *fpin, char *line, MetaTable &gatheredData)
     // killough 8/98: allow hex numbers in input:
     const int varcount = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
     deh_LogPrintf("count=%d, Thing %d\n", varcount, indexnum);
+    if(varcount != 2)
+    {
+        indexnum = -1;  // make it well defined, too late to error now
+    }
 
     // Note that the mobjinfo[] array is base zero, but object numbers
     // in the dehacked file start with one.  Grumble.
@@ -1489,7 +1493,9 @@ static void deh_procFrame(DWFILE *fpin, char *line, MetaTable &gatheredData)
     strncpy(inbuffer, line, DEH_BUFFERMAX);
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(scanned != 2)
+        indexnum = -1;  // well-define 
 
     // haleyjd: resolve state number through EDF
     indexnum = deh_getStateNumForDEHNum(indexnum);
@@ -1694,7 +1700,9 @@ static void deh_procSounds(DWFILE *fpin, char *line, MetaTable &gatheredData)
     strncpy(inbuffer, line, DEH_BUFFERMAX);
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(scanned != 2)
+        indexnum = -1;  // well-define it
 
     deh_LogPrintf("Processing Sounds at index %d: %s\n", indexnum, key);
 
@@ -1799,7 +1807,9 @@ static void deh_procAmmo(DWFILE *fpin, char *line, MetaTable &gatheredData)
     strncpy(inbuffer, line, DEH_BUFFERMAX);
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(scanned != 2)
+        indexnum = -1;
 
     deh_LogPrintf("Processing Ammo at index %d: %s\n", indexnum, key);
 
@@ -2040,7 +2050,9 @@ static void deh_procSprite(DWFILE *fpin, char *line, MetaTable &gatheredData) //
     strncpy(inbuffer, line, DEH_BUFFERMAX);
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(scanned != 2)
+        indexnum = -1;
     deh_LogPrintf("Ignoring Sprite offset change at index %d: %s\n", indexnum, key);
 
     while(!fpin->atEof() && *inbuffer && (*inbuffer != ' '))
