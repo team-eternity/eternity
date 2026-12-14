@@ -257,6 +257,7 @@ void MN_Question(const char *message, const char *command)
     popup_widget.fullscreen = (popup_widget.prev && popup_widget.prev->fullscreen);
 
     strncpy(popup_message, message, 1024);
+    popup_message[1023]   = '\0';
     popup_message_type    = popup_question;
     popup_message_command = command;
     popup_callback        = nullptr;
@@ -284,6 +285,7 @@ void MN_QuestionFunc(const char *message, void (*handler)(void))
     popup_widget.fullscreen = (popup_widget.prev && popup_widget.prev->fullscreen);
 
     strncpy(popup_message, message, 1024);
+    popup_message[1023]   = '\0';
     popup_message_type    = popup_question;
     popup_message_command = nullptr;
     popup_callback        = handler;
