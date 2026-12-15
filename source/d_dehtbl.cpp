@@ -2294,7 +2294,7 @@ void D_QueueDEH(const char *filename, int lumpnum)
 // DeHackEd support - Ty 03/09/97
 // killough 10/98:
 // Add lump number as third argument, for use when filename==nullptr
-void ProcessDehFile(const char *filename, const char *outfilename, int lump, MetaTable &gatheredData);
+void ProcessDehFile(const char *filename, const char *outfilename, int lump, MetaTable &gatheredData, int depth);
 
 // killough 10/98: support -dehout filename
 // cph - made const, don't cache results
@@ -2403,11 +2403,11 @@ void D_ProcessDEHQueue()
         // it's a file
         if(dqitem->lumpnum != -1)
         {
-            ProcessDehFile(nullptr, D_dehout(), dqitem->lumpnum, gatheredData);
+            ProcessDehFile(nullptr, D_dehout(), dqitem->lumpnum, gatheredData, 0);
         }
         else
         {
-            ProcessDehFile(dqitem->name, D_dehout(), 0, gatheredData);
+            ProcessDehFile(dqitem->name, D_dehout(), 0, gatheredData, 0);
         }
     }
 

@@ -817,10 +817,15 @@ static void deh_CloseLog()
 // haleyjd 09/07/01: this can be called while in video mode now,
 // so printf calls needed to be converted to usermsg calls
 //
-void ProcessDehFile(const char *filename, const char *outfilename, int lumpnum, MetaTable &gatheredData)
+void ProcessDehFile(const char *filename, const char *outfilename, int lumpnum, MetaTable &gatheredData, int depth)
 {
     DWFILE infile;                  // killough 10/98
     char   inbuffer[DEH_BUFFERMAX]; // Place to put the primary infostring
+
+    if(depth > 100)
+    {
+        I_Error("Runaway Dehacked patch 'INCLUDE' recursion\n");
+    }
 
     // Open output file if we're writing output
     if(outfilename && *outfilename && !fileout)
@@ -895,7 +900,7 @@ void ProcessDehFile(const char *filename, const char *outfilename, int lumpnum, 
 
             // killough 10/98:
             // Second argument must be nullptr to prevent closing fileout too soon
-            ProcessDehFile(nextfile, nullptr, 0, gatheredData); // do the included file
+            ProcessDehFile(nextfile, nullptr, 0, gatheredData, depth + 1); // do the included file
 
             includenotext = oldnotext;
 
@@ -1336,7 +1341,7 @@ static void deh_procThing(DWFILE *fpin, char *line, MetaTable &gatheredData)
     deh_LogPrintf("count=%d, Thing %d\n", varcount, indexnum);
     if(varcount != 2)
     {
-        indexnum = -1;  // make it well defined, too late to error now
+        indexnum = -1; // make it well defined, too late to error now
     }
 
     // Note that the mobjinfo[] array is base zero, but object numbers
@@ -1495,7 +1500,7 @@ static void deh_procFrame(DWFILE *fpin, char *line, MetaTable &gatheredData)
     // killough 8/98: allow hex numbers in input:
     int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
     if(scanned != 2)
-        indexnum = -1;  // well-define 
+        indexnum = -1; // well-define
 
     // haleyjd: resolve state number through EDF
     indexnum = deh_getStateNumForDEHNum(indexnum);
@@ -1702,7 +1707,7 @@ static void deh_procSounds(DWFILE *fpin, char *line, MetaTable &gatheredData)
     // killough 8/98: allow hex numbers in input:
     int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
     if(scanned != 2)
-        indexnum = -1;  // well-define it
+        indexnum = -1; // well-define it
 
     deh_LogPrintf("Processing Sounds at index %d: %s\n", indexnum, key);
 
