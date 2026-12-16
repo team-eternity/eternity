@@ -1794,6 +1794,14 @@ static constexpr const char *deh_giverNames[NUMWEAPONS] = {
     "GiverSuperShotgun"    //
 };
 
+// In case of output overflow, multiplication is only well-defined if the factors are unsigned, but we need to work
+// with signed integers. This function is here to avoid repeating all the verbose casting in the code.
+// We already had cases with undefined signed integer multiplications being optimized out, so better to be safe.
+inline static int safeMultiply(int a, unsigned b)
+{
+    return static_cast<int>(static_cast<unsigned>(a) * b);
+}
+
 // ====================================================================
 // deh_procAmmo
 // Purpose: Handle DEH Ammo block
@@ -1849,7 +1857,7 @@ static void deh_procAmmo(DWFILE *fpin, char *line, MetaTable &gatheredData)
             if(ammotype)
             {
                 ammotype->setInt("maxamount", value);
-                ammotype->setInt("ammo.backpackmaxamount", value * 2);
+                ammotype->setInt("ammo.backpackmaxamount", safeMultiply(value, 2u));
             }
         }
         else if(!strcasecmp(key, "Per ammo"))
@@ -1868,7 +1876,7 @@ static void deh_procAmmo(DWFILE *fpin, char *line, MetaTable &gatheredData)
             // modify the large pickup item; original behavior was 5 clips of
             // the small item amount
             if(largeitem)
-                largeitem->setInt("amount", value * 5);
+                largeitem->setInt("amount", safeMultiply(value, 5u));
 
             // modify the ammotype's backpack amount; original behavior was 1 clip
             // of the small item amount
@@ -1890,9 +1898,9 @@ static void deh_procAmmo(DWFILE *fpin, char *line, MetaTable &gatheredData)
                     continue;
                 if(E_ItemEffectForName(ammostr) == ammotype)
                 {
-                    given->setInt("ammo.dmstay", value * 5);
-                    given->setInt("ammo.coopstay", value * 2);
-                    given->setInt("ammo.give", value * 2);
+                    given->setInt("ammo.dmstay", safeMultiply(value, 5u));
+                    given->setInt("ammo.coopstay", safeMultiply(value, 2u));
+                    given->setInt("ammo.give", safeMultiply(value, 2u));
                     given->setInt("ammo.dropped", value);
                 }
             }
@@ -1980,9 +1988,9 @@ static void deh_procWeapon(DWFILE *fpin, char *line, MetaTable &gatheredData)
                 given = giver->getMetaTable(keyAmmoGiven, nullptr);
 
                 given->setString("type", deh_itemsForAmmoNum[value][0]);
-                given->setInt("ammo.dmstay", amount * 5);
-                given->setInt("ammo.coopstay", amount * 2);
-                given->setInt("ammo.give", amount * 2);
+                given->setInt("ammo.dmstay", safeMultiply(amount, 5u));
+                given->setInt("ammo.coopstay", safeMultiply(amount, 2u));
+                given->setInt("ammo.give", safeMultiply(amount, 2u));
                 given->setInt("ammo.dropped", amount);
             }
             break;
