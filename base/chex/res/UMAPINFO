@@ -1,0 +1,14 @@
+// UMAPINFO is used here in order to not interefere with DeHackEd or UMAPINFO
+// changes in mods.
+
+MAP E1M1
+{
+	episode = clear
+	episode = "M_EPI1", "Chex Quest", "c"
+}
+
+map E1M5
+{
+	endgame = true
+}
+

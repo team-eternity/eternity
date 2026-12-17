@@ -77,6 +77,9 @@ constexpr const char ITEM_IWAD_TNT[]           = "iwad_tnt";
 constexpr const char ITEM_IWAD_PLUTONIA[]      = "iwad_plutonia";
 constexpr const char ITEM_PWAD_ID24RES[]       = "pwad_id24res";
 constexpr const char ITEM_IWAD_HACX[]          = "iwad_hacx";
+constexpr const char ITEM_IWAD_CHEX[]          = "iwad_chex";
+constexpr const char ITEM_IWAD_CHEX3V[]        = "iwad_chex3v";
+constexpr const char ITEM_IWAD_CHEX3D2[]       = "iwad_chex3d2";
 constexpr const char ITEM_IWAD_HERETIC_SW[]    = "iwad_heretic_shareware";
 constexpr const char ITEM_IWAD_HERETIC[]       = "iwad_heretic";
 constexpr const char ITEM_IWAD_HERETIC_SOSR[]  = "iwad_heretic_sosr";
@@ -123,6 +126,15 @@ static default_t sysdefaults[] = {
 
     DEFAULT_STR(ITEM_IWAD_HACX, &gi_path_hacx, nullptr, "", default_t::wad_no,
                 "IWAD path for HACX - Twitch 'n Kill (v1.2 or later)"),
+
+    DEFAULT_STR(ITEM_IWAD_CHEX, &gi_path_chex, nullptr, "", default_t::wad_no,
+                "IWAD path for Chex(R) Quest"),
+
+    DEFAULT_STR(ITEM_IWAD_CHEX3V, &gi_path_chex3v, nullptr, "", default_t::wad_no,
+                "IWAD path for Chex(R) Quest 3: Vanilla Edition"),
+
+    DEFAULT_STR(ITEM_IWAD_CHEX3D2, &gi_path_chex3d2, nullptr, "", default_t::wad_no,
+                "IWAD path for Chex(R) Quest 3: Modding Edition"),
 
     DEFAULT_STR(ITEM_IWAD_HERETIC_SW, &gi_path_hticsw, nullptr, "", default_t::wad_no,
                 "IWAD path for Heretic Shareware"),

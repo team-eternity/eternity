@@ -799,6 +799,15 @@ static void ST_doPaletteStuff()
     else
         palette = 0;
 
+    // This bit of code to handle Chex's green damage flash was adapted from
+    // Chocolate Doom. It's now controllable via a game property flag so that
+    // any mod can disable or enable it.
+    if (GameModeInfo->flags & GIF_GREENFLASH
+     && palette >= STARTREDPALS && palette < STARTREDPALS + NUMREDPALS)
+    {
+        palette = RADIATIONPAL;
+    }
+
     // sf: no palette flashes for camera
     // haleyjd 10/14/09: never access negative palette indices
     if(camera || palette < 0)

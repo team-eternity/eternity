@@ -64,6 +64,9 @@ static const char *iwadPicNames[NUMPICKIWADS] = {
     "ULTFD",    //
     "FREEDM",   //
     "REKKR",    //
+    "CHEX",     //
+    "CHEX3V",   //
+    "CHEX3D2",  //
 };
 
 // IWAD game names
@@ -83,6 +86,9 @@ static const char *titles[NUMPICKIWADS] = {
     "Freedoom Phase 1",
     "FreeDM",
     "Rekkr",
+    "Chex(R) Quest",
+    "Chex(R) Quest 3: Vanilla Edition",
+    "Chex(R) Quest 3: Modding Edition",
 };
 
 static byte *bgframe;                // background graphics

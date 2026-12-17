@@ -191,6 +191,7 @@ static dehflags_t gmi_flags[] = {
     { "DOOMWEAPONOFFSET", GIF_DOOMWEAPONOFFSET },
     { "INVALWAYSOPEN",    GIF_INVALWAYSOPEN    },
     { "BERZERKISPENTA",   GIF_BERZERKISPENTA   },
+    { "GREENFLASH",       GIF_GREENFLASH       },
     { nullptr,            0                    }
 };
 
