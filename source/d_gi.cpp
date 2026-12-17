@@ -100,6 +100,7 @@ constexpr const char VNAME_DOOM2[]     = "DOOM II version";
 constexpr const char VNAME_TNT[]       = "Final DOOM: TNT - Evilution version";
 constexpr const char VNAME_PLUT[]      = "Final DOOM: The Plutonia Experiment version";
 constexpr const char VNAME_HACX[]      = "HACX - Twitch 'n Kill version";
+constexpr const char VNAME_CHEX[]      = "Chex(R) Quest version";
 constexpr const char VNAME_DISK[]      = "DOOM II disk version";
 constexpr const char VNAME_PSX[]       = "DOOM: Custom PlayStation Edition version";
 constexpr const char VNAME_HTIC_SW[]   = "Heretic Shareware version";
@@ -129,6 +130,7 @@ constexpr const char BANNER_PSX[]       = "DOOM: Custom PlayStation Edition Star
 constexpr const char BANNER_HTIC_SW[]   = "Heretic Shareware Startup";
 constexpr const char BANNER_HTIC_REG[]  = "Heretic Registered Startup";
 constexpr const char BANNER_HTIC_SOSR[] = "Heretic: Shadow of the Serpent Riders";
+constexpr const char BANNER_CHEX[]      = "Chex(R) Quest";
 constexpr const char BANNER_UNKNOWN[]   = "Public DOOM";
 
 // Default intermission pics
@@ -752,6 +754,9 @@ char *gi_path_fdoom;
 char *gi_path_fdoomu;
 char *gi_path_freedm;
 char *gi_path_rekkr;
+char *gi_path_chex;
+char *gi_path_chex3v;
+char *gi_path_chex3d2;
 
 char *gi_path_id24res;
 
@@ -992,6 +997,26 @@ static missioninfo_t gmHereticSoSR = {
 };
 
 //
+// Chex(R) Quest
+//
+static missioninfo_t gmChex = {
+    pack_chex,       // id
+    0,               // flags
+    "chex",          // gamePathName
+    nullptr,         // sameLevels
+
+    0,               // addGMIFlags
+    0,               // remGMIFlags
+    VNAME_CHEX,     // versionNameOR
+    BANNER_CHEX,     // startupBannerOR
+    0,               // numEpisodesOR
+    &gi_path_chex,   // iwadPathOR
+    nullptr,         // finaleDataOR
+    DOOMMENUBACK,    // menuBackgroundOR
+    DOOMCREDITBK,    // creditBackgroundOR
+};
+
+//
 // ???
 //
 static missioninfo_t gmUnknown = {
@@ -1018,6 +1043,7 @@ missioninfo_t *MissionInfoObjects[NumGameMissions] = {
     &gmFinalPlutonia, // pack_plut
     &gmDisk,          // pack_disk
     &gmHacx,          // pack_hacx
+    &gmChex,          // pack_chex
     &gmPSX,           // pack_psx
     &gmHeretic,       // heretic
     &gmHereticBeta,   // hticbeta

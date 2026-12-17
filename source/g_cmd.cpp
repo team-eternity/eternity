@@ -496,6 +496,9 @@ VARIABLE_STRING(gi_path_bfgdoom2, nullptr, UL);
 VARIABLE_STRING(gi_path_tnt,      nullptr, UL);
 VARIABLE_STRING(gi_path_plut,     nullptr, UL);
 VARIABLE_STRING(gi_path_hacx,     nullptr, UL);
+VARIABLE_STRING(gi_path_chex,     nullptr, UL);
+VARIABLE_STRING(gi_path_chex3v,   nullptr, UL);
+VARIABLE_STRING(gi_path_chex3d2,  nullptr, UL);
 VARIABLE_STRING(gi_path_hticsw,   nullptr, UL);
 VARIABLE_STRING(gi_path_hticreg,  nullptr, UL);
 VARIABLE_STRING(gi_path_sosr,     nullptr, UL);
@@ -568,6 +571,21 @@ CONSOLE_VARIABLE(iwad_plutonia,          gi_path_plut,     cf_allowblank)
 CONSOLE_VARIABLE(iwad_hacx,              gi_path_hacx,     cf_allowblank)
 {
     G_TestIWADPath(gi_path_hacx);
+}
+
+CONSOLE_VARIABLE(iwad_chex,              gi_path_chex,     cf_allowblank)
+{
+    G_TestIWADPath(gi_path_chex);
+}
+
+CONSOLE_VARIABLE(iwad_chex3v,            gi_path_chex3v,   cf_allowblank)
+{
+    G_TestIWADPath(gi_path_chex3v);
+}
+
+CONSOLE_VARIABLE(iwad_chex3d2,           gi_path_chex3d2,  cf_allowblank)
+{
+    G_TestIWADPath(gi_path_chex3d2);
 }
 
 CONSOLE_VARIABLE(iwad_heretic_shareware, gi_path_hticsw,   cf_allowblank)

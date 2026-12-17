@@ -1,0 +1,91 @@
+stdinclude("root.edf")
+setdialect("Alfheim");
+
+gameproperties
+{
+	flags.add "GREENFLASH"
+}
+
+thingtype FlemoidusCommonus : Zombieman
+{
+  doomednum   3004
+  dehackednum 2
+  cleardropitems
+  obituary_normal "was slimed by a flemoid"
+  acs_spawndata
+  {
+    num   4 
+    modes doom
+  }
+}
+
+thingtype FlemoidusBipedicus : Sergeant
+{
+  doomednum   9
+  dehackednum 3
+  cleardropitems
+  obituary_normal "was slimed by a bipedicus"
+  acs_spawndata
+  {
+    num   1 
+    modes doom
+  }
+}
+
+thingtype ArmoredFlemoidusBipedicus : DoomImp
+{
+  doomednum   3001
+  dehackednum 12
+  obituary_normal "was slimed by an armored bipedicus"
+  obituary_melee  "got too close to an armored bipedicus"
+  acs_spawndata
+  {
+    num   5 
+    modes doom
+  }
+}
+
+thingtype FlemoidusCycloptisCommonus : Demon
+{
+  doomednum   3002
+  dehackednum 13
+  obituary_melee "was slimed by a cycloptis"
+  acs_spawndata
+  {
+    num   8
+    modes doom
+  }
+}
+
+thingtype Flembrane : BaronOfHell
+{
+  doomednum   3003
+  dehackednum 16
+  obituary_normal "was defeated by the Flembrane"
+  obituary_melee  "got too close to the Flembrane"
+  acs_spawndata
+  {
+    num   3
+    modes doom
+  }
+}
+
+string OB_DEFAULT { val "was slimed" }
+string OB_SUICIDE { val "self-zorches" }
+string OB_SLIME { val "sinks into some slime" }
+string OB_LAVA { val "got stuck in quick-slime" }
+string OB_BARREL { val "was hit by inter-dimensional slime" }
+string OB_COOP { val "mistook an ally for a flemoid" }
+string OB_BFG11K_SELF { val "was careless with a LAZ device" }
+string OB_FIST { val "was spoon fed" }
+string OB_CHAINSAW { val "was thouroughly mixed with a bootspork" }
+string OB_PISTOL { val "was hit by a mini-zorcher" }
+string OB_SHOTGUN { val "was hit by a large-zorcher" }
+string OB_SSHOTGUN { val "was hit by a mega-zorcher" }
+string OB_CHAINGUN { val "was rapid zorched" }
+string OB_ROCKET { val "was zorched by a propulsor" }
+string OB_PLASMA { val "was phase zorched" }
+string OB_BFG { val "fell prey to a LAZ device" }
+string OB_BFG_SPLASH { val "was lazzed" }
+string OB_BFGBURST { val "was caught in a LAZ storm" }
+

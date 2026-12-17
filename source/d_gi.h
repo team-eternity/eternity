@@ -244,6 +244,7 @@ enum
     GIF_DOOMWEAPONOFFSET = 0x00400000,
     GIF_INVALWAYSOPEN    = 0x00800000, // Inventory is always open (like Strife, but not Heretic)
     GIF_BERZERKISPENTA   = 0x01000000, // Berzerk is actually penta damage
+    GIF_GREENFLASH       = 0x08000000, // screen uses the radiation palette when player takes damage
 
     // TODO: make this public for EDF gameprops (in a good public form)
     GIF_FLIGHTINERTIA = 0x02000000, // player flight retains some inertia
@@ -274,6 +275,7 @@ enum GameMission_t
     pack_plut, // Plutonia pack
     pack_disk, // Disk version
     pack_hacx, // HacX stand-alone IWAD
+    pack_chex, // Chex Quest
     pack_psx,  // PSX Doom
     heretic,   // Heretic
     hticbeta,  // Heretic Beta Version
@@ -538,6 +540,9 @@ extern char *gi_path_fdoom;
 extern char *gi_path_fdoomu;
 extern char *gi_path_freedm;
 extern char *gi_path_rekkr;
+extern char *gi_path_chex;
+extern char *gi_path_chex3v;
+extern char *gi_path_chex3d2;
 
 extern char *gi_path_id24res;
 

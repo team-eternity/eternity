@@ -454,6 +454,8 @@ static void D_determineIWADVersion(const qstring &fullpath)
     version.freedm      = false;
     version.bfgedition  = false;
     version.rekkr       = false;
+    version.chex        = false;
+    version.chex3v      = false;
     version.error       = false;
     version.flags       = IWADF_NOERRORS;
 
@@ -485,6 +487,16 @@ static void D_determineIWADVersion(const qstring &fullpath)
             if(estrempty(gi_path_rekkr)) // Rekkr
                 var = &gi_path_rekkr;
         }
+        else if(version.chex)
+        {
+            if(estrempty(gi_path_chex)) // Chex(R) Quest
+                var = &gi_path_chex;
+        }
+        else if(version.chex3v)
+        {
+            if(estrempty(gi_path_chex3v)) // Chex(R) Quest 3: Vanilla Edition
+                var = &gi_path_chex3v;
+        }
         else if(estrempty(gi_path_doomu)) // Ultimate Doom
             var = &gi_path_doomu;
         break;
@@ -498,6 +510,11 @@ static void D_determineIWADVersion(const qstring &fullpath)
             }
             else if(estrempty(gi_path_fdoom)) // FreeDoom
                 var = &gi_path_fdoom;
+        }
+        else if(version.chex3v)
+        {
+            if(estrempty(gi_path_chex3d2)) // Chex(R) Quest 3: Modding Edition
+                var = &gi_path_chex3d2;
         }
         else
         {

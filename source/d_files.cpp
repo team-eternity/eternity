@@ -739,7 +739,7 @@ void D_SetBasePath()
 
 #if EE_CURRENT_PLATFORM == EE_PLATFORM_LINUX
 static const char *const userdirs[] = {
-    "/doom", "/doom2", "/hacx", "/heretic", "/plutonia", "/shots", "/tnt",
+    "/chex", "/doom", "/doom2", "/hacx", "/heretic", "/plutonia", "/shots", "/tnt",
 };
 #endif
 
