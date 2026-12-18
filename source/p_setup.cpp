@@ -2964,6 +2964,13 @@ static void P_GroupLines()
         }
     }
 
+    auto safeBlockPos = [](fixed_t coordinate, fixed_t origin) {
+        // Convert operands to unsigned so that wrapping around is well defined. Cast result to
+        // signed so that shifting right is arithmetic and keeps the sign. Well defined in C++20:
+        // https://en.cppreference.com/cpp/language/operator_arithmetic
+        return static_cast<int32_t>(static_cast<uint32_t>(coordinate) - origin + MAXRADIUS) >> MAPBLOCKSHIFT;
+    };
+
     for(i = 0; i < numsectors; i++)
     {
         sector_t *sector = sectors + i;
@@ -2989,19 +2996,19 @@ static void P_GroupLines()
         sector->csoundorg = sector->soundorg;
 
         // adjust bounding box to map blocks
-        block                    = (sector->blockbox[BOXTOP] - bmaporgy + MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                    = safeBlockPos(sector->blockbox[BOXTOP], bmaporgy);
         block                    = block >= bmapheight ? bmapheight - 1 : block;
         sector->blockbox[BOXTOP] = block;
 
-        block                       = (sector->blockbox[BOXBOTTOM] - bmaporgy - MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                       = safeBlockPos(sector->blockbox[BOXBOTTOM], bmaporgy);
         block                       = block < 0 ? 0 : block;
         sector->blockbox[BOXBOTTOM] = block;
 
-        block                      = (sector->blockbox[BOXRIGHT] - bmaporgx + MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                      = safeBlockPos(sector->blockbox[BOXRIGHT], bmaporgx);
         block                      = block >= bmapwidth ? bmapwidth - 1 : block;
         sector->blockbox[BOXRIGHT] = block;
 
-        block                     = (sector->blockbox[BOXLEFT] - bmaporgx - MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                     = safeBlockPos(sector->blockbox[BOXLEFT], bmaporgx);
         block                     = block < 0 ? 0 : block;
         sector->blockbox[BOXLEFT] = block;
     }
