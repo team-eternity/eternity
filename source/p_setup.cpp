@@ -183,6 +183,7 @@ int *blockmap; // was short -- killough
 int *blockmaplump; // was short -- killough
 
 fixed_t bmaporgx, bmaporgy; // origin of block map
+double  bmaporgxDouble, bmaporgyDouble;
 
 Mobj **blocklinks; // for thing chains
 
@@ -2597,6 +2598,9 @@ static void P_CreateBlockMap()
     bmapwidth  = ((maxx - minx) >> MAPBTOFRAC) + 1;
     bmapheight = ((maxy - miny) >> MAPBTOFRAC) + 1;
 
+    bmaporgxDouble = M_FixedToDouble(bmaporgx);
+    bmaporgyDouble = M_FixedToDouble(bmaporgy);
+
     // Compute blockmap, which is stored as a 2d array of variable-sized
     // lists.
     //
@@ -2872,6 +2876,9 @@ static void P_LoadBlockMap(int lump)
         bmaporgy   = blockmaplump[1] << FRACBITS;
         bmapwidth  = blockmaplump[2];
         bmapheight = blockmaplump[3];
+
+        bmaporgxDouble = M_FixedToDouble(bmaporgx);
+        bmaporgyDouble = M_FixedToDouble(bmaporgy);
 
         // haleyjd 03/04/10: check for blockmap problems
         if(!(demo_compatibility || P_VerifyBlockMap(count)))
