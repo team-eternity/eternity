@@ -458,10 +458,10 @@ bool P_TeleportMove(Mobj *thing, fixed_t x, fixed_t y, unsigned flags)
     else
         func = PIT_StompThing;
 
-    xl = (clip.bbox[BOXLEFT] - bmaporgx - MAXRADIUS) >> MAPBLOCKSHIFT;
-    xh = (clip.bbox[BOXRIGHT] - bmaporgx + MAXRADIUS) >> MAPBLOCKSHIFT;
-    yl = (clip.bbox[BOXBOTTOM] - bmaporgy - MAXRADIUS) >> MAPBLOCKSHIFT;
-    yh = (clip.bbox[BOXTOP] - bmaporgy + MAXRADIUS) >> MAPBLOCKSHIFT;
+    xl = P_toBlockX(clip.bbox[BOXLEFT] - MAXRADIUS);
+    xh = P_toBlockX(clip.bbox[BOXRIGHT] + MAXRADIUS);
+    yl = P_toBlockY(clip.bbox[BOXBOTTOM] - MAXRADIUS);
+    yh = P_toBlockY(clip.bbox[BOXTOP] + MAXRADIUS);
 
     for(bx = xl; bx <= xh; bx++)
     {
@@ -1248,10 +1248,10 @@ bool Check_Sides(Mobj *actor, int x, int y, mobjtype_t type)
 
     // Determine which blocks to look in for blocking lines
 
-    xl = (clip.bbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
-    xh = (clip.bbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
-    yl = (clip.bbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
-    yh = (clip.bbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
+    xl = P_toBlockX(clip.bbox[BOXLEFT]);
+    xh = P_toBlockX(clip.bbox[BOXRIGHT]);
+    yl = P_toBlockY(clip.bbox[BOXBOTTOM]);
+    yh = P_toBlockY(clip.bbox[BOXTOP]);
 
     // xl->xh, yl->yh determine the mapblock set to search
 
@@ -1393,10 +1393,10 @@ bool P_CheckPosition(Mobj *thing, fixed_t x, fixed_t y, PODCollection<line_t *> 
     // based on their origin point, and can overlap
     // into adjacent blocks by up to MAXRADIUS units.
 
-    xl = (clip.bbox[BOXLEFT] - bmaporgx - MAXRADIUS) >> MAPBLOCKSHIFT;
-    xh = (clip.bbox[BOXRIGHT] - bmaporgx + MAXRADIUS) >> MAPBLOCKSHIFT;
-    yl = (clip.bbox[BOXBOTTOM] - bmaporgy - MAXRADIUS) >> MAPBLOCKSHIFT;
-    yh = (clip.bbox[BOXTOP] - bmaporgy + MAXRADIUS) >> MAPBLOCKSHIFT;
+    xl = P_toBlockX(clip.bbox[BOXLEFT] - MAXRADIUS);
+    xh = P_toBlockX(clip.bbox[BOXRIGHT] + MAXRADIUS);
+    yl = P_toBlockY(clip.bbox[BOXBOTTOM] - MAXRADIUS);
+    yh = P_toBlockY(clip.bbox[BOXTOP] + MAXRADIUS);
 
     clip.BlockingMobj = nullptr; // haleyjd 1/17/00: global hit reference
 
@@ -1413,10 +1413,10 @@ bool P_CheckPosition(Mobj *thing, fixed_t x, fixed_t y, PODCollection<line_t *> 
 
     clip.BlockingMobj = nullptr; // haleyjd 1/17/00: global hit reference
 
-    xl = (clip.bbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
-    xh = (clip.bbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
-    yl = (clip.bbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
-    yh = (clip.bbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
+    xl = P_toBlockX(clip.bbox[BOXLEFT]);
+    xh = P_toBlockX(clip.bbox[BOXRIGHT]);
+    yl = P_toBlockY(clip.bbox[BOXBOTTOM]);
+    yh = P_toBlockY(clip.bbox[BOXTOP]);
 
     // From dsda-doom, originally fixed by kraflab
     // heretic - this must be incremented before iterating over the lines
@@ -1750,10 +1750,10 @@ bool P_TryMove(Mobj *thing, fixed_t x, fixed_t y, const dropoffType_e dropoff)
         oldy = thing->y;
         oldz = thing->z;
 
-        int ox = wrapSub(emin(oldx, x), bmaporgx) >> MAPBLOCKSHIFT;
-        int oy = wrapSub(emin(oldy, y), bmaporgy) >> MAPBLOCKSHIFT;
-        int tx = wrapSub(emax(oldx, x), bmaporgx) >> MAPBLOCKSHIFT;
-        int ty = wrapSub(emax(oldy, y), bmaporgy) >> MAPBLOCKSHIFT;
+        int ox = P_toBlockX(emin(oldx, x));
+        int oy = P_toBlockY(emin(oldy, y));
+        int tx = P_toBlockX(emax(oldx, x));
+        int ty = P_toBlockY(emax(oldy, y));
 
         bool hasportals = false;
         if(gMapHasLinePortals && !(thing->flags & (MF_TELEPORT | MF_NOCLIP)) &&
@@ -3407,10 +3407,10 @@ msecnode_t *P_CreateSecNodeList(Mobj *thing, fixed_t x, fixed_t y, fixed_t radiu
     else
     {
         // ioanch: classic mode
-        int xl = wrapSub(pClip->bbox[BOXLEFT], bmaporgx) >> MAPBLOCKSHIFT;
-        int xh = wrapSub(pClip->bbox[BOXRIGHT], bmaporgx) >> MAPBLOCKSHIFT;
-        int yl = wrapSub(pClip->bbox[BOXBOTTOM], bmaporgy) >> MAPBLOCKSHIFT;
-        int yh = wrapSub(pClip->bbox[BOXTOP], bmaporgy) >> MAPBLOCKSHIFT;
+        int xl = P_toBlockX(pClip->bbox[BOXLEFT]);
+        int xh = P_toBlockX(pClip->bbox[BOXRIGHT]);
+        int yl = P_toBlockY(pClip->bbox[BOXBOTTOM]);
+        int yh = P_toBlockY(pClip->bbox[BOXTOP]);
 
         getSectors_t context    = {};
         context.which_thinglist = which_thinglist;

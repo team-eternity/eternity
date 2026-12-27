@@ -228,10 +228,10 @@ void PushThinker::Think()
         clip.bbox[BOXRIGHT]  = this->x + radius;
         clip.bbox[BOXLEFT]   = this->x - radius;
 
-        xl = (clip.bbox[BOXLEFT] - bmaporgx - MAXRADIUS) >> MAPBLOCKSHIFT;
-        xh = (clip.bbox[BOXRIGHT] - bmaporgx + MAXRADIUS) >> MAPBLOCKSHIFT;
-        yl = (clip.bbox[BOXBOTTOM] - bmaporgy - MAXRADIUS) >> MAPBLOCKSHIFT;
-        yh = (clip.bbox[BOXTOP] - bmaporgy + MAXRADIUS) >> MAPBLOCKSHIFT;
+        xl = P_toBlockX(clip.bbox[BOXLEFT] - MAXRADIUS);
+        xh = P_toBlockX(clip.bbox[BOXRIGHT] + MAXRADIUS);
+        yl = P_toBlockY(clip.bbox[BOXBOTTOM] - MAXRADIUS);
+        yh = P_toBlockY(clip.bbox[BOXTOP] + MAXRADIUS);
 
         for(bx = xl; bx <= xh; bx++)
         {

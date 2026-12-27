@@ -577,16 +577,16 @@ static void P_findSectorNeighborsViaSurfacePortal(const sector_t &source, const 
 
     // Now convert it to blockmap
     int blockbox[4];
-    blockbox[BOXLEFT] = wrapSub(bbox[BOXLEFT], bmaporgx) >> MAPBLOCKSHIFT;
+    blockbox[BOXLEFT] = P_toBlockX(bbox[BOXLEFT]);
     if(blockbox[BOXLEFT] < 0)
         blockbox[BOXLEFT] = 0;
-    blockbox[BOXBOTTOM] = wrapSub(bbox[BOXBOTTOM], bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXBOTTOM] = P_toBlockY(bbox[BOXBOTTOM]);
     if(blockbox[BOXBOTTOM] < 0)
         blockbox[BOXBOTTOM] = 0;
-    blockbox[BOXRIGHT] = wrapSub(bbox[BOXRIGHT], bmaporgx) >> MAPBLOCKSHIFT;
+    blockbox[BOXRIGHT] = P_toBlockX(bbox[BOXRIGHT]);
     if(blockbox[BOXRIGHT] >= bmapwidth)
         blockbox[BOXRIGHT] = bmapwidth - 1;
-    blockbox[BOXTOP] = wrapSub(bbox[BOXTOP], bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXTOP] = P_toBlockY(bbox[BOXTOP]);
     if(blockbox[BOXTOP] >= bmapheight)
         blockbox[BOXTOP] = bmapheight - 1;
 
@@ -766,8 +766,10 @@ static void P_buildPortalMap()
                 // ioanch: in case of no lines in blockmap, determine the sector
                 // by looking in the centre
                 const sector_t *sector =
-                    R_PointInSubsector(wrapAdd(::bmaporgx, (x << MAPBLOCKSHIFT)) + (MAPBLOCKSIZE / 2),
-                                       wrapAdd(::bmaporgy, (y << MAPBLOCKSHIFT)) + (MAPBLOCKSIZE / 2))
+                    R_PointInSubsector(static_cast<fixed_t>(::bmaporgx + (static_cast<int64_t>(x) << MAPBLOCKSHIFT) +
+                                                            (MAPBLOCKSIZE / 2)),
+                                       static_cast<fixed_t>(::bmaporgy + (static_cast<int64_t>(y) << MAPBLOCKSHIFT) +
+                                                            (MAPBLOCKSIZE / 2)))
                         ->sector;
 
                 if(sector->srf.ceiling.portal && sector->srf.ceiling.portal->type == R_LINKED)

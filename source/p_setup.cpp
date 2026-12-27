@@ -2965,12 +2965,6 @@ static void P_GroupLines()
         }
     }
 
-    auto safeBlockPos = [](fixed_t coordinate, fixed_t origin) {
-        // shifting right is arithmetic and keeps the sign. Well defined in C++20:
-        // https://en.cppreference.com/cpp/language/operator_arithmetic
-        return wrapAdd(wrapSub(coordinate, origin), MAXRADIUS) >> MAPBLOCKSHIFT;
-    };
-
     for(i = 0; i < numsectors; i++)
     {
         sector_t *sector = sectors + i;
@@ -2996,19 +2990,19 @@ static void P_GroupLines()
         sector->csoundorg = sector->soundorg;
 
         // adjust bounding box to map blocks
-        block                    = safeBlockPos(sector->blockbox[BOXTOP], bmaporgy);
+        block                    = P_toBlockY(sector->blockbox[BOXTOP] + MAXRADIUS);
         block                    = block >= bmapheight ? bmapheight - 1 : block;
         sector->blockbox[BOXTOP] = block;
 
-        block                       = safeBlockPos(sector->blockbox[BOXBOTTOM], bmaporgy);
+        block                       = P_toBlockY(sector->blockbox[BOXBOTTOM] - MAXRADIUS);
         block                       = block < 0 ? 0 : block;
         sector->blockbox[BOXBOTTOM] = block;
 
-        block                      = safeBlockPos(sector->blockbox[BOXRIGHT], bmaporgx);
+        block                      = P_toBlockX(sector->blockbox[BOXRIGHT] + MAXRADIUS);
         block                      = block >= bmapwidth ? bmapwidth - 1 : block;
         sector->blockbox[BOXRIGHT] = block;
 
-        block                     = safeBlockPos(sector->blockbox[BOXLEFT], bmaporgx);
+        block                     = P_toBlockX(sector->blockbox[BOXLEFT] - MAXRADIUS);
         block                     = block < 0 ? 0 : block;
         sector->blockbox[BOXLEFT] = block;
     }

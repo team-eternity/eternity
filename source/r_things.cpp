@@ -2534,10 +2534,14 @@ void R_LinkSpriteProj(Mobj &thing)
         bbox[BOXLEFT]   = outeritem.coord.x - maxradius;
         bbox[BOXRIGHT]  = outeritem.coord.x + maxradius;
 
-        const int bx1 = eclamp(wrapSub(bbox[BOXLEFT], bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
-        const int bx2 = eclamp(wrapSub(bbox[BOXRIGHT], bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
-        const int by1 = eclamp(wrapSub(bbox[BOXBOTTOM], bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
-        const int by2 = eclamp(wrapSub(bbox[BOXTOP], bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
+        const int bx1 =
+            eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXLEFT]) - bmaporgx) / MAPBLOCKSIZE), 0, bmapwidth - 1);
+        const int bx2 = eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXRIGHT]) - bmaporgx) / MAPBLOCKSIZE), 0,
+                               bmapwidth - 1);
+        const int by1 = eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXBOTTOM]) - bmaporgy) / MAPBLOCKSIZE), 0,
+                               bmapheight - 1);
+        const int by2 =
+            eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXTOP]) - bmaporgy) / MAPBLOCKSIZE), 0, bmapheight - 1);
 
         for(int by = by1; by <= by2; ++by)
         {

@@ -1166,8 +1166,8 @@ void P_SetThingSectorLink(Mobj *thing, const subsector_t *prevss)
 
 void P_SetThingBlockLink(Mobj *thing)
 {
-    int blockx = wrapSub(thing->x, bmaporgx) >> MAPBLOCKSHIFT;
-    int blocky = wrapSub(thing->y, bmaporgy) >> MAPBLOCKSHIFT;
+    int blockx = P_toBlockX(thing->x);
+    int blocky = P_toBlockY(thing->y);
 
     if(blockx >= 0 && blockx < bmapwidth && blocky >= 0 && blocky < bmapheight)
     {

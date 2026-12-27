@@ -884,10 +884,14 @@ static bool PIT_AvoidDropoff(line_t *line, polyobj_t *po, void *context)
 //
 static fixed_t P_AvoidDropoff(Mobj *actor)
 {
-    int yh = ((clip.bbox[BOXTOP] = actor->y + actor->radius) - bmaporgy) >> MAPBLOCKSHIFT;
-    int yl = ((clip.bbox[BOXBOTTOM] = actor->y - actor->radius) - bmaporgy) >> MAPBLOCKSHIFT;
-    int xh = ((clip.bbox[BOXRIGHT] = actor->x + actor->radius) - bmaporgx) >> MAPBLOCKSHIFT;
-    int xl = ((clip.bbox[BOXLEFT] = actor->x - actor->radius) - bmaporgx) >> MAPBLOCKSHIFT;
+    clip.bbox[BOXTOP]    = actor->y + actor->radius;
+    clip.bbox[BOXBOTTOM] = actor->y - actor->radius;
+    clip.bbox[BOXRIGHT]  = actor->x + actor->radius;
+    clip.bbox[BOXLEFT]   = actor->x - actor->radius;
+    int yh               = P_toBlockY(clip.bbox[BOXTOP]);
+    int yl               = P_toBlockY(clip.bbox[BOXBOTTOM]);
+    int xh               = P_toBlockX(clip.bbox[BOXRIGHT]);
+    int xl               = P_toBlockX(clip.bbox[BOXLEFT]);
     int bx, by;
 
     avoiddropoff.floorz     = actor->z; // remember floor height
@@ -1277,8 +1281,8 @@ static bool P_LookForMonsters(Mobj *actor, angle_t fov)
 
     if(cap->cnext != cap) // Empty list? bail out early
     {
-        int x = (actor->x - bmaporgx) >> MAPBLOCKSHIFT;
-        int y = (actor->y - bmaporgy) >> MAPBLOCKSHIFT;
+        int x = P_toBlockX(actor->x);
+        int y = P_toBlockY(actor->y);
         int d;
 
         current_actor = actor;

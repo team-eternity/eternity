@@ -767,10 +767,10 @@ static void Polyobj_linkToBlockmap(polyobj_t *po)
         M_AddToBox(blockbox, po->vertices[i]->x, po->vertices[i]->y);
 
     // adjust bounding box relative to blockmap
-    blockbox[BOXRIGHT]  = wrapSub(blockbox[BOXRIGHT], bmaporgx) >> MAPBLOCKSHIFT;
-    blockbox[BOXLEFT]   = wrapSub(blockbox[BOXLEFT], bmaporgx) >> MAPBLOCKSHIFT;
-    blockbox[BOXTOP]    = wrapSub(blockbox[BOXTOP], bmaporgy) >> MAPBLOCKSHIFT;
-    blockbox[BOXBOTTOM] = wrapSub(blockbox[BOXBOTTOM], bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXRIGHT]  = P_toBlockX(blockbox[BOXRIGHT]);
+    blockbox[BOXLEFT]   = P_toBlockX(blockbox[BOXLEFT]);
+    blockbox[BOXTOP]    = P_toBlockY(blockbox[BOXTOP]);
+    blockbox[BOXBOTTOM] = P_toBlockY(blockbox[BOXBOTTOM]);
 
     // link polyobject to every block its bounding box intersects
     for(y = blockbox[BOXBOTTOM]; y <= blockbox[BOXTOP]; ++y)

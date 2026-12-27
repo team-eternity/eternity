@@ -234,27 +234,29 @@ static const line_t *P_exactTraverseClosest(const divline_t &trace, fixed_t &fra
     M_AddToBox2(bbox, trace.x, trace.y);
     M_AddToBox2(bbox, trace.x + trace.dx, trace.y + trace.dy);
 
-    bbox[BOXLEFT]   = wrapSub(bbox[BOXLEFT], bmaporgx);
-    bbox[BOXRIGHT]  = wrapSub(bbox[BOXRIGHT], bmaporgx);
-    bbox[BOXBOTTOM] = wrapSub(bbox[BOXBOTTOM], bmaporgy);
-    bbox[BOXTOP]    = wrapSub(bbox[BOXTOP], bmaporgy);
+    int64_t longbox[4];
+
+    longbox[BOXLEFT]   = static_cast<int64_t>(bbox[BOXLEFT]) - bmaporgx;
+    longbox[BOXRIGHT]  = static_cast<int64_t>(bbox[BOXRIGHT]) - bmaporgx;
+    longbox[BOXBOTTOM] = static_cast<int64_t>(bbox[BOXBOTTOM]) - bmaporgy;
+    longbox[BOXTOP]    = static_cast<int64_t>(bbox[BOXTOP]) - bmaporgy;
 
     // If the box edges lie exactly on map block edges, push them a bit to ensure edge linedefs are
     // captured
-    if(!(bbox[BOXLEFT] & MAPBMASK))
-        --bbox[BOXLEFT];
-    if(!(bbox[BOXRIGHT] & MAPBMASK))
-        ++bbox[BOXRIGHT];
-    if(!(bbox[BOXBOTTOM] & MAPBMASK))
-        --bbox[BOXBOTTOM];
-    if(!(bbox[BOXTOP] & MAPBMASK))
-        ++bbox[BOXTOP];
+    if(!(longbox[BOXLEFT] & MAPBMASK))
+        --longbox[BOXLEFT];
+    if(!(longbox[BOXRIGHT] & MAPBMASK))
+        ++longbox[BOXRIGHT];
+    if(!(longbox[BOXBOTTOM] & MAPBMASK))
+        --longbox[BOXBOTTOM];
+    if(!(longbox[BOXTOP] & MAPBMASK))
+        ++longbox[BOXTOP];
 
     // Transform into blockmap bounding box
-    bbox[BOXLEFT]   >>= MAPBLOCKSHIFT;
-    bbox[BOXRIGHT]  >>= MAPBLOCKSHIFT;
-    bbox[BOXBOTTOM] >>= MAPBLOCKSHIFT;
-    bbox[BOXTOP]    >>= MAPBLOCKSHIFT;
+    bbox[BOXLEFT]   = static_cast<fixed_t>(longbox[BOXLEFT] >> MAPBLOCKSHIFT);
+    bbox[BOXRIGHT]  = static_cast<fixed_t>(longbox[BOXRIGHT] >> MAPBLOCKSHIFT);
+    bbox[BOXBOTTOM] = static_cast<fixed_t>(longbox[BOXBOTTOM] >> MAPBLOCKSHIFT);
+    bbox[BOXTOP]    = static_cast<fixed_t>(longbox[BOXTOP] >> MAPBLOCKSHIFT);
 
     bbox[BOXLEFT]   = eclamp(bbox[BOXLEFT], 0, bmapwidth - 1);
     bbox[BOXRIGHT]  = eclamp(bbox[BOXRIGHT], 0, bmapwidth - 1);
@@ -511,10 +513,10 @@ bool P_TransPortalBlockWalker(const fixed_t bbox[4], int groupid, bool xfirst, v
         movedBBox[BOXTOP]    += link->y;
         // Set the blocks to be visited.
         // The delta needs to be held in an int64_t as it can overflow otherwise.
-        int xl = static_cast<int>((int64_t(movedBBox[BOXLEFT]) - bmaporgx) >> MAPBLOCKSHIFT);
-        int xh = static_cast<int>((int64_t(movedBBox[BOXRIGHT]) - bmaporgx) >> MAPBLOCKSHIFT);
-        int yl = static_cast<int>((int64_t(movedBBox[BOXBOTTOM]) - bmaporgy) >> MAPBLOCKSHIFT);
-        int yh = static_cast<int>((int64_t(movedBBox[BOXTOP]) - bmaporgy) >> MAPBLOCKSHIFT);
+        int xl = P_toBlockX(movedBBox[BOXLEFT]);
+        int xh = P_toBlockX(movedBBox[BOXRIGHT]);
+        int yl = P_toBlockY(movedBBox[BOXBOTTOM]);
+        int yh = P_toBlockY(movedBBox[BOXTOP]);
 
         if(xl < 0)
             xl = 0;

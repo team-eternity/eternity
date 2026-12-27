@@ -67,8 +67,9 @@ void PortalBlockmap::mapInit()
             continue;
         // We found an empty block now. Just get the sector from the centre.
         const sector_t &sector =
-            *R_PointInSubsector(wrapAdd(bmaporgx, wrapMul(i % bmapwidth, MAPBLOCKSIZE)) + MAPBLOCKSIZE / 2,
-                                wrapAdd(bmaporgy, wrapMul(i / bmapwidth, MAPBLOCKSIZE)) + MAPBLOCKSIZE / 2)
+            *R_PointInSubsector(
+                 static_cast<fixed_t>(bmaporgx + static_cast<int64_t>(i) % bmapwidth * MAPBLOCKSIZE + MAPBLOCKSIZE / 2),
+                 static_cast<fixed_t>(bmaporgy + static_cast<int64_t>(i) / bmapwidth * MAPBLOCKSIZE + MAPBLOCKSIZE / 2))
                  ->sector;
         checkLinkSector(sector, sector.srf.floor.portal, surf_floor, i);
         checkLinkSector(sector, sector.srf.ceiling.portal, surf_ceil, i);
