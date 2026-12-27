@@ -28,10 +28,15 @@
 
 #if EE_CURRENT_PLATFORM == EE_PLATFORM_WINDOWS
 #include <locale>
-#include <filesystem>
-namespace fs = std::filesystem;
 #include <string>
 #else
+#include <unistd.h>
+#endif
+
+#if EE_CURRENT_PLATFORM == EE_PLATFORM_LINUX
+#include <algorithm>
+#include <filesystem>
+namespace fs = std::filesystem;
 #include <unistd.h>
 #endif
 
@@ -39,6 +44,7 @@ namespace fs = std::filesystem;
 
 #include "i_directory.h"
 
+#include "../m_argv.h"
 #include "../m_qstr.h"
 
 //
@@ -69,6 +75,40 @@ bool I_CreateDirectory(const qstring &path)
     return false;
 }
 
+#if EE_CURRENT_PLATFORM == EE_PLATFORM_LINUX
+// https://stackoverflow.com/a/74916567
+static bool I_isSubpath(const fs::path &path, const fs::path &base)
+{
+    const auto mismatchPair = std::mismatch(path.begin(), path.end(), base.begin(), base.end());
+    return mismatchPair.second == base.end();
+}
+
+static fs::path I_getProcessDir()
+{
+    char rawpath[PATH_MAX + 2] = {};
+
+    int length = readlink("/proc/self/exe", rawpath, PATH_MAX);
+
+    if(length > 0)
+    {
+        rawpath[length] = 0; // add the missing NUL
+
+        if(access(rawpath, 0) == 0) // sanity check
+            return fs::path(rawpath).parent_path();
+    }
+    // Fallback: argv[0]
+    if(myargv && myargv[0])
+    {
+        rawpath[0] = '\0';
+        if(realpath(myargv[0], rawpath))
+            return fs::path(rawpath).parent_path();
+    }
+    // Fail: nothing
+    return fs::path();
+}
+
+#endif
+
 //
 // I_PlatformInstallDirectory
 //
@@ -78,6 +118,17 @@ const char *I_PlatformInstallDirectory()
     return "/app/share/eternity/base";
 #elif EE_CURRENT_PLATFORM == EE_PLATFORM_LINUX
     struct stat sbuf;
+
+#ifdef EE_INSTALL_PREFIX
+    fs::path installPrefix(EE_INSTALL_PREFIX);
+    fs::path appDir = I_getProcessDir();
+    if(!appDir.empty() && I_isSubpath(appDir, installPrefix / "bin"))
+    {
+        fs::path basePath = installPrefix / "share" / "eternity" / "base";
+        if(!stat(basePath.c_str(), &sbuf) && S_ISDIR(sbuf.st_mode))
+            return estrdup(basePath.c_str());
+    }
+#endif
 
     // Prefer /usr/local, but fall back to just /usr.
     if(!stat("/usr/local/share/eternity/base", &sbuf) && S_ISDIR(sbuf.st_mode))

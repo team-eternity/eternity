@@ -818,6 +818,8 @@ if(APPLE)
    eternity_set_xcode_attributes(eternity)
 endif()
 
+target_compile_definitions(eternity PUBLIC "EE_INSTALL_PREFIX=u8\"${CMAKE_INSTALL_PREFIX}\"")
+
 install(TARGETS eternity
         RUNTIME DESTINATION ${BIN_DIR}
         LIBRARY DESTINATION ${LIB_DIR}
