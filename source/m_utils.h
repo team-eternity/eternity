@@ -83,6 +83,23 @@ inline static const char8_t *u8char(const char *text)
     return reinterpret_cast<const char8_t *>(text);
 }
 
+// Convert operands to unsigned so that wrapping around is well defined. Cast result back to
+// signed
+inline static constexpr int32_t wrapSub(int32_t a, int32_t b)
+{
+    return static_cast<int32_t>(static_cast<uint32_t>(a) - b);
+}
+
+inline static constexpr int32_t wrapAdd(int32_t a, int32_t b)
+{
+    return static_cast<int32_t>(static_cast<uint32_t>(a) + b);
+}
+
+inline static constexpr int32_t wrapMul(int32_t a, int32_t b)
+{
+    return static_cast<int32_t>(static_cast<uint32_t>(a) * b);
+}
+
 #endif
 
 // EOF

@@ -34,6 +34,7 @@
 #include "ev_specials.h"
 #include "m_bbox.h"
 #include "m_compare.h"
+#include "m_utils.h"
 #include "p_info.h"
 #include "p_map.h"
 #include "p_map3d.h"
@@ -937,17 +938,17 @@ void lineopening_t::intersect(const lineopening_t &other)
 {
     if(other.height.floor > height.floor)
     {
-        height.floor  = other.height.floor;
-        bottomgroupid = other.bottomgroupid;
-        floorpic      = other.floorpic;
-        touch3dside   = other.touch3dside;
-        floorsector   = other.floorsector;
+        height.floor       = other.height.floor;
+        bottomgroupid      = other.bottomgroupid;
+        floorpic           = other.floorpic;
+        touch3dside        = other.touch3dside;
+        floorsector        = other.floorsector;
         midtexslopes.floor = other.midtexslopes.floor;
     }
     if(other.height.ceiling < height.ceiling)
     {
-        height.ceiling = other.height.ceiling;
-        ceilsector     = other.ceilsector;
+        height.ceiling       = other.height.ceiling;
+        ceilsector           = other.ceilsector;
         midtexslopes.ceiling = other.midtexslopes.ceiling;
     }
     range = height.ceiling == D_MAXINT || height.floor == D_MININT ? D_MAXINT : height.ceiling - height.floor;
@@ -1165,8 +1166,8 @@ void P_SetThingSectorLink(Mobj *thing, const subsector_t *prevss)
 
 void P_SetThingBlockLink(Mobj *thing)
 {
-    int blockx = (thing->x - bmaporgx) >> MAPBLOCKSHIFT;
-    int blocky = (thing->y - bmaporgy) >> MAPBLOCKSHIFT;
+    int blockx = wrapSub(thing->x, bmaporgx) >> MAPBLOCKSHIFT;
+    int blocky = wrapSub(thing->y, bmaporgy) >> MAPBLOCKSHIFT;
 
     if(blockx >= 0 && blockx < bmapwidth && blocky >= 0 && blocky < bmapheight)
     {

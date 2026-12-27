@@ -36,6 +36,7 @@
 #include "m_argv.h"
 #include "m_bbox.h"
 #include "m_compare.h"
+#include "m_utils.h"
 #include "p_info.h"
 #include "p_inter.h"
 #include "p_map.h"
@@ -1509,7 +1510,7 @@ static bool P_CheckDropOffMBF(Mobj *thing, const dropoffType_e dropoff)
         }
         else if(dropoff == dropoffType_e::never ||
                 (dropoff == dropoffType_e::limited && (clip.zref.floor - clip.zref.dropoff > 128 * FRACUNIT ||
-                                                        !thing->target || thing->target->z > clip.zref.dropoff)))
+                                                       !thing->target || thing->target->z > clip.zref.dropoff)))
         {
             // haleyjd: I can't even mentally parse this statement with
             // any certainty.
@@ -1577,10 +1578,9 @@ static bool P_CheckDropOffEE(Mobj *thing, const dropoffType_e dropoff)
             if(clip.zref.floor - clip.zref.dropoff > STEPSIZE)
                 return false; // don't stand over a dropoff
         }
-        else if(dropoff == dropoffType_e::never ||
-                (dropoff == dropoffType_e::limited && // large jump down (e.g. dogs)
-                 (floorz - clip.zref.dropoff > 128 * FRACUNIT || !thing->target ||
-                  thing->target->z > clip.zref.dropoff)))
+        else if(dropoff == dropoffType_e::never || (dropoff == dropoffType_e::limited && // large jump down (e.g. dogs)
+                                                    (floorz - clip.zref.dropoff > 128 * FRACUNIT || !thing->target ||
+                                                     thing->target->z > clip.zref.dropoff)))
         {
             // haleyjd 04/14/10: This is so impossible to read that I have
             // had to restore it, because I cannot be confident that any of
@@ -1750,10 +1750,10 @@ bool P_TryMove(Mobj *thing, fixed_t x, fixed_t y, const dropoffType_e dropoff)
         oldy = thing->y;
         oldz = thing->z;
 
-        int ox = (emin(oldx, x) - bmaporgx) >> MAPBLOCKSHIFT;
-        int oy = (emin(oldy, y) - bmaporgy) >> MAPBLOCKSHIFT;
-        int tx = (emax(oldx, x) - bmaporgx) >> MAPBLOCKSHIFT;
-        int ty = (emax(oldy, y) - bmaporgy) >> MAPBLOCKSHIFT;
+        int ox = wrapSub(emin(oldx, x), bmaporgx) >> MAPBLOCKSHIFT;
+        int oy = wrapSub(emin(oldy, y), bmaporgy) >> MAPBLOCKSHIFT;
+        int tx = wrapSub(emax(oldx, x), bmaporgx) >> MAPBLOCKSHIFT;
+        int ty = wrapSub(emax(oldy, y), bmaporgy) >> MAPBLOCKSHIFT;
 
         bool hasportals = false;
         if(gMapHasLinePortals && !(thing->flags & (MF_TELEPORT | MF_NOCLIP)) &&
@@ -3407,10 +3407,10 @@ msecnode_t *P_CreateSecNodeList(Mobj *thing, fixed_t x, fixed_t y, fixed_t radiu
     else
     {
         // ioanch: classic mode
-        int xl = (pClip->bbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
-        int xh = (pClip->bbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
-        int yl = (pClip->bbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
-        int yh = (pClip->bbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
+        int xl = wrapSub(pClip->bbox[BOXLEFT], bmaporgx) >> MAPBLOCKSHIFT;
+        int xh = wrapSub(pClip->bbox[BOXRIGHT], bmaporgx) >> MAPBLOCKSHIFT;
+        int yl = wrapSub(pClip->bbox[BOXBOTTOM], bmaporgy) >> MAPBLOCKSHIFT;
+        int yh = wrapSub(pClip->bbox[BOXTOP], bmaporgy) >> MAPBLOCKSHIFT;
 
         getSectors_t context    = {};
         context.which_thinglist = which_thinglist;

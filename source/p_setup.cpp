@@ -52,6 +52,7 @@
 #include "m_binary.h"
 #include "m_collection.h"
 #include "m_hash.h"
+#include "m_utils.h"
 #include "p_anim.h" // haleyjd: lightning
 #include "p_chase.h"
 #include "p_enemy.h"
@@ -2965,10 +2966,9 @@ static void P_GroupLines()
     }
 
     auto safeBlockPos = [](fixed_t coordinate, fixed_t origin) {
-        // Convert operands to unsigned so that wrapping around is well defined. Cast result to
-        // signed so that shifting right is arithmetic and keeps the sign. Well defined in C++20:
+        // shifting right is arithmetic and keeps the sign. Well defined in C++20:
         // https://en.cppreference.com/cpp/language/operator_arithmetic
-        return static_cast<int32_t>(static_cast<uint32_t>(coordinate) - origin + MAXRADIUS) >> MAPBLOCKSHIFT;
+        return wrapAdd(wrapSub(coordinate, origin), MAXRADIUS) >> MAPBLOCKSHIFT;
     };
 
     for(i = 0; i < numsectors; i++)

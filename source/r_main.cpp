@@ -42,6 +42,7 @@
 #include "i_video.h"
 #include "m_bbox.h"
 #include "m_random.h"
+#include "m_utils.h"
 #include "mn_engin.h"
 #include "p_chase.h"
 #include "p_info.h"
@@ -291,8 +292,8 @@ int SlopeDiv(unsigned int num, unsigned int den)
 //
 angle_t R_PointToAngle2(fixed_t pviewx, fixed_t pviewy, fixed_t x, fixed_t y)
 {
-    x -= pviewx;
-    y -= pviewy;
+    x = wrapSub(x, pviewx);
+    y = wrapSub(y, pviewy);
 
     if((x | y) == 0)
         return 0;

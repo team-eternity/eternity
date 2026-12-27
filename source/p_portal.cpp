@@ -29,6 +29,7 @@
 #include "ev_specials.h"
 #include "m_bbox.h"
 #include "m_intmap.h"
+#include "m_utils.h"
 #include "p_chase.h"
 #include "polyobj.h"
 #include "p_portal.h"
@@ -576,16 +577,16 @@ static void P_findSectorNeighborsViaSurfacePortal(const sector_t &source, const 
 
     // Now convert it to blockmap
     int blockbox[4];
-    blockbox[BOXLEFT] = (bbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
+    blockbox[BOXLEFT] = wrapSub(bbox[BOXLEFT], bmaporgx) >> MAPBLOCKSHIFT;
     if(blockbox[BOXLEFT] < 0)
         blockbox[BOXLEFT] = 0;
-    blockbox[BOXBOTTOM] = (bbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXBOTTOM] = wrapSub(bbox[BOXBOTTOM], bmaporgy) >> MAPBLOCKSHIFT;
     if(blockbox[BOXBOTTOM] < 0)
         blockbox[BOXBOTTOM] = 0;
-    blockbox[BOXRIGHT] = (bbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
+    blockbox[BOXRIGHT] = wrapSub(bbox[BOXRIGHT], bmaporgx) >> MAPBLOCKSHIFT;
     if(blockbox[BOXRIGHT] >= bmapwidth)
         blockbox[BOXRIGHT] = bmapwidth - 1;
-    blockbox[BOXTOP] = (bbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXTOP] = wrapSub(bbox[BOXTOP], bmaporgy) >> MAPBLOCKSHIFT;
     if(blockbox[BOXTOP] >= bmapheight)
         blockbox[BOXTOP] = bmapheight - 1;
 
@@ -764,9 +765,10 @@ static void P_buildPortalMap()
             {
                 // ioanch: in case of no lines in blockmap, determine the sector
                 // by looking in the centre
-                const sector_t *sector = R_PointInSubsector(::bmaporgx + (x << MAPBLOCKSHIFT) + (MAPBLOCKSHIFT / 2),
-                                                            ::bmaporgy + (y << MAPBLOCKSHIFT) + (MAPBLOCKSHIFT / 2))
-                                             ->sector;
+                const sector_t *sector =
+                    R_PointInSubsector(wrapAdd(::bmaporgx, (x << MAPBLOCKSHIFT)) + (MAPBLOCKSIZE / 2),
+                                       wrapAdd(::bmaporgy, (y << MAPBLOCKSHIFT)) + (MAPBLOCKSIZE / 2))
+                        ->sector;
 
                 if(sector->srf.ceiling.portal && sector->srf.ceiling.portal->type == R_LINKED)
                 {

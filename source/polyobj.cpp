@@ -40,6 +40,7 @@
 #include "m_compare.h"
 #include "m_collection.h"
 #include "m_queue.h"
+#include "m_utils.h"
 #include "p_info.h"
 #include "p_inter.h"
 #include "p_map.h"
@@ -766,10 +767,10 @@ static void Polyobj_linkToBlockmap(polyobj_t *po)
         M_AddToBox(blockbox, po->vertices[i]->x, po->vertices[i]->y);
 
     // adjust bounding box relative to blockmap
-    blockbox[BOXRIGHT]  = (blockbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
-    blockbox[BOXLEFT]   = (blockbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
-    blockbox[BOXTOP]    = (blockbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
-    blockbox[BOXBOTTOM] = (blockbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXRIGHT]  = wrapSub(blockbox[BOXRIGHT], bmaporgx) >> MAPBLOCKSHIFT;
+    blockbox[BOXLEFT]   = wrapSub(blockbox[BOXLEFT], bmaporgx) >> MAPBLOCKSHIFT;
+    blockbox[BOXTOP]    = wrapSub(blockbox[BOXTOP], bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXBOTTOM] = wrapSub(blockbox[BOXBOTTOM], bmaporgy) >> MAPBLOCKSHIFT;
 
     // link polyobject to every block its bounding box intersects
     for(y = blockbox[BOXBOTTOM]; y <= blockbox[BOXTOP]; ++y)

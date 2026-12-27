@@ -42,6 +42,7 @@
 #include "m_bbox.h"
 #include "m_compare.h"
 #include "m_swap.h"
+#include "m_utils.h"
 #include "p_chase.h"
 #include "p_info.h"
 #include "p_maputl.h" // ioanch 20160125
@@ -2533,10 +2534,10 @@ void R_LinkSpriteProj(Mobj &thing)
         bbox[BOXLEFT]   = outeritem.coord.x - maxradius;
         bbox[BOXRIGHT]  = outeritem.coord.x + maxradius;
 
-        const int bx1 = eclamp((bbox[BOXLEFT] - bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
-        const int bx2 = eclamp((bbox[BOXRIGHT] - bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
-        const int by1 = eclamp((bbox[BOXBOTTOM] - bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
-        const int by2 = eclamp((bbox[BOXTOP] - bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
+        const int bx1 = eclamp(wrapSub(bbox[BOXLEFT], bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
+        const int bx2 = eclamp(wrapSub(bbox[BOXRIGHT], bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
+        const int by1 = eclamp(wrapSub(bbox[BOXBOTTOM], bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
+        const int by2 = eclamp(wrapSub(bbox[BOXTOP], bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
 
         for(int by = by1; by <= by2; ++by)
         {

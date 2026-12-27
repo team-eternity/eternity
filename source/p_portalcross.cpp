@@ -34,6 +34,7 @@
 #include "i_system.h"
 #include "m_bbox.h"
 #include "m_compare.h"
+#include "m_utils.h"
 #include "p_maputl.h"
 #include "p_portal.h"
 #include "p_portalblockmap.h"
@@ -233,10 +234,10 @@ static const line_t *P_exactTraverseClosest(const divline_t &trace, fixed_t &fra
     M_AddToBox2(bbox, trace.x, trace.y);
     M_AddToBox2(bbox, trace.x + trace.dx, trace.y + trace.dy);
 
-    bbox[BOXLEFT]   -= bmaporgx;
-    bbox[BOXRIGHT]  -= bmaporgx;
-    bbox[BOXBOTTOM] -= bmaporgy;
-    bbox[BOXTOP]    -= bmaporgy;
+    bbox[BOXLEFT]   = wrapSub(bbox[BOXLEFT], bmaporgx);
+    bbox[BOXRIGHT]  = wrapSub(bbox[BOXRIGHT], bmaporgx);
+    bbox[BOXBOTTOM] = wrapSub(bbox[BOXBOTTOM], bmaporgy);
+    bbox[BOXTOP]    = wrapSub(bbox[BOXTOP], bmaporgy);
 
     // If the box edges lie exactly on map block edges, push them a bit to ensure edge linedefs are
     // captured
