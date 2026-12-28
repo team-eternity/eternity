@@ -1,4 +1,4 @@
-//
+﻿//
 // The Eternity Engine
 // Copyright (C) 2026 James Haley et al.
 //
@@ -971,7 +971,7 @@ bool P_ClearInventory(player_t *player)
         P_takePower(*player, i, -1);
 
     // Clear inventory slots, ignoring artifacts with UNDROPPABLE flag
-    E_ClearInventory(player);
+    E_ClearInventory(player, false);
 
     return true;
 }

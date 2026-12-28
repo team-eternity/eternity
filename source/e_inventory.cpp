@@ -1,4 +1,4 @@
-//
+﻿//
 // The Eternity Engine
 // Copyright (C) 2026 James Haley, Max Waine, Ioan Chera et al.
 //
@@ -2487,15 +2487,16 @@ void E_InventoryEndHub(const player_t *player)
 // E_ClearInventory
 //
 // Completely clear a player's inventory.
+// isReset indicates whether this is a full reset (true) or a partial clear (false).
 //
-void E_ClearInventory(player_t *player)
+void E_ClearInventory(player_t *player, bool isReset)
 {
     invbarstate_t &invbarstate = player->invbarstate;
 
     for(inventoryindex_t i = 0; i < e_maxitemid; i++)
     {
         const itemeffect_t *item = E_EffectForInventoryIndex(*player, i);
-        if(!item || (item->getInt(keyUndroppable, 0) && item->getInt(keyArtifactType, ARTI_NORMAL) != ARTI_WEAPON))
+        if(!item || (!isReset &&(item->getInt(keyUndroppable, 0) && item->getInt(keyArtifactType, ARTI_NORMAL) != ARTI_WEAPON)))
             continue;
 
         player->inventory[i].amount = 0;
