@@ -24,8 +24,10 @@ Improvements:
   level graphics to have the author name drawn inside it, causing duplication if the author setting
   in map info also exists.
 * UMAPINFO maximum episode count increased to 10.
+* Huge maps now behave properly with the blockmap.
 
 Bug fixes:
+* Major stability improvements with EDF and Dehacked.
 * Fixed crash or corruption occasionally happening when exiting map with sloped 3DMidTex lines.
 * Fixed inconsistent clipping behavior with sloped 3DMidTex lines.
 * Fixed subtle bugs with portal-aware line hit physics. Most notably, polyobjects with portals can
