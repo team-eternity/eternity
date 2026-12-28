@@ -26,6 +26,9 @@
 
 #include "i_platform.h"
 
+#include <filesystem>
+namespace fs = std::filesystem;
+
 #if EE_CURRENT_PLATFORM == EE_PLATFORM_WINDOWS
 #include <locale>
 #include <string>
@@ -35,8 +38,6 @@
 
 #if EE_CURRENT_PLATFORM == EE_PLATFORM_LINUX
 #include <algorithm>
-#include <filesystem>
-namespace fs = std::filesystem;
 #include <unistd.h>
 #endif
 
