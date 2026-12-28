@@ -39,6 +39,7 @@ Bug fixes:
   polyobject from below portal) gets blocked by things below despite not touching it. This affects
   Heartland MAP06 (Doomworld thread #160390).
 * Fixed occasional crash happening when loading WADs dynamically.
+* Fixed a bug where items with UNDROPPABLE flag not dropping when the player dies or start a new game.
 
 Side effects:
 * Minimum macOS deployment version is now 12, due to system toolchain changes. Development is being
