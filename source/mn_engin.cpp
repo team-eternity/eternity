@@ -205,6 +205,16 @@ static int MN_FindLastSelectable(menu_t *menu)
     return ret;
 }
 
+static bool MN_isSelectable(const menu_t &menu)
+{
+    for(int i = 0; menu.menuitems[i].type != it_end; ++i)
+    {
+        if(!is_a_gap(&menu.menuitems[i]))
+            return true;
+    }
+    return false;
+}
+
 //
 // MN_CalcWidestWidth
 //
@@ -948,6 +958,13 @@ bool MN_Responder(event_t *ev)
     {
         mn_lastSelectTic = mn_lastScrollTic = gametic;
 
+        if(!MN_isSelectable(*current_menu))
+        {
+            if(current_menu->prevpage)
+                MN_PageMenu(current_menu->prevpage);
+            return true;
+        }
+
         bool cancelsnd = false;
 
         // skip gaps
@@ -966,6 +983,8 @@ bool MN_Responder(event_t *ev)
                         current_menu->selected = MN_FindFirstSelectable(current_menu);
                         cancelsnd              = true;       // paging makes a sound already, so remember this
                         MN_PageMenu(current_menu->prevpage); // modifies current_menu!
+                        if(!MN_isSelectable(*current_menu))
+                            break;
                     }
                     else if(current_menu->nextpage)
                     {
@@ -994,6 +1013,13 @@ bool MN_Responder(event_t *ev)
     {
         mn_lastSelectTic = mn_lastScrollTic = gametic;
 
+        if(!MN_isSelectable(*current_menu))
+        {
+            if(current_menu->nextpage)
+                MN_PageMenu(current_menu->nextpage);
+            return true;
+        }
+
         bool cancelsnd = false;
 
         do
@@ -1010,6 +1036,8 @@ bool MN_Responder(event_t *ev)
                         current_menu->selected = MN_FindLastSelectable(current_menu);
                         cancelsnd              = true;       // don't make a double sound below
                         MN_PageMenu(current_menu->nextpage); // modifies current_menu!
+                        if(!MN_isSelectable(*current_menu))
+                            break;
                     }
                     else if(current_menu->prevpage)
                     {

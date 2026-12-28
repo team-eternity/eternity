@@ -36,6 +36,7 @@
 #include "m_argv.h"
 #include "m_bbox.h"
 #include "m_compare.h"
+#include "m_utils.h"
 #include "p_info.h"
 #include "p_inter.h"
 #include "p_map.h"
@@ -457,10 +458,10 @@ bool P_TeleportMove(Mobj *thing, fixed_t x, fixed_t y, unsigned flags)
     else
         func = PIT_StompThing;
 
-    xl = (clip.bbox[BOXLEFT] - bmaporgx - MAXRADIUS) >> MAPBLOCKSHIFT;
-    xh = (clip.bbox[BOXRIGHT] - bmaporgx + MAXRADIUS) >> MAPBLOCKSHIFT;
-    yl = (clip.bbox[BOXBOTTOM] - bmaporgy - MAXRADIUS) >> MAPBLOCKSHIFT;
-    yh = (clip.bbox[BOXTOP] - bmaporgy + MAXRADIUS) >> MAPBLOCKSHIFT;
+    xl = P_toBlockX(clip.bbox[BOXLEFT] - MAXRADIUS);
+    xh = P_toBlockX(clip.bbox[BOXRIGHT] + MAXRADIUS);
+    yl = P_toBlockY(clip.bbox[BOXBOTTOM] - MAXRADIUS);
+    yh = P_toBlockY(clip.bbox[BOXTOP] + MAXRADIUS);
 
     for(bx = xl; bx <= xh; bx++)
     {
@@ -771,7 +772,7 @@ bool P_CheckLineBlocksThing(line_t *ld, const linkoffset_t *link, PODCollection<
     {
         clip.blockline = ld;
         bool result    = clip.unstuck && !untouched(ld, link) &&
-                         FixedMul(clip.x - clip.thing->x, ld->dy) > FixedMul(clip.y - clip.thing->y, ld->dx);
+                      FixedMul(clip.x - clip.thing->x, ld->dy) > FixedMul(clip.y - clip.thing->y, ld->dx);
         if(!result && pushhit && ld->special && full_demo_version >= make_full_version(401, 0))
         {
             pushhit->add(ld);
@@ -1247,10 +1248,10 @@ bool Check_Sides(Mobj *actor, int x, int y, mobjtype_t type)
 
     // Determine which blocks to look in for blocking lines
 
-    xl = (clip.bbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
-    xh = (clip.bbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
-    yl = (clip.bbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
-    yh = (clip.bbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
+    xl = P_toBlockX(clip.bbox[BOXLEFT]);
+    xh = P_toBlockX(clip.bbox[BOXRIGHT]);
+    yl = P_toBlockY(clip.bbox[BOXBOTTOM]);
+    yh = P_toBlockY(clip.bbox[BOXTOP]);
 
     // xl->xh, yl->yh determine the mapblock set to search
 
@@ -1392,10 +1393,10 @@ bool P_CheckPosition(Mobj *thing, fixed_t x, fixed_t y, PODCollection<line_t *> 
     // based on their origin point, and can overlap
     // into adjacent blocks by up to MAXRADIUS units.
 
-    xl = (clip.bbox[BOXLEFT] - bmaporgx - MAXRADIUS) >> MAPBLOCKSHIFT;
-    xh = (clip.bbox[BOXRIGHT] - bmaporgx + MAXRADIUS) >> MAPBLOCKSHIFT;
-    yl = (clip.bbox[BOXBOTTOM] - bmaporgy - MAXRADIUS) >> MAPBLOCKSHIFT;
-    yh = (clip.bbox[BOXTOP] - bmaporgy + MAXRADIUS) >> MAPBLOCKSHIFT;
+    xl = P_toBlockX(clip.bbox[BOXLEFT] - MAXRADIUS);
+    xh = P_toBlockX(clip.bbox[BOXRIGHT] + MAXRADIUS);
+    yl = P_toBlockY(clip.bbox[BOXBOTTOM] - MAXRADIUS);
+    yh = P_toBlockY(clip.bbox[BOXTOP] + MAXRADIUS);
 
     clip.BlockingMobj = nullptr; // haleyjd 1/17/00: global hit reference
 
@@ -1412,10 +1413,10 @@ bool P_CheckPosition(Mobj *thing, fixed_t x, fixed_t y, PODCollection<line_t *> 
 
     clip.BlockingMobj = nullptr; // haleyjd 1/17/00: global hit reference
 
-    xl = (clip.bbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
-    xh = (clip.bbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
-    yl = (clip.bbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
-    yh = (clip.bbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
+    xl = P_toBlockX(clip.bbox[BOXLEFT]);
+    xh = P_toBlockX(clip.bbox[BOXRIGHT]);
+    yl = P_toBlockY(clip.bbox[BOXBOTTOM]);
+    yh = P_toBlockY(clip.bbox[BOXTOP]);
 
     // From dsda-doom, originally fixed by kraflab
     // heretic - this must be incremented before iterating over the lines
@@ -1458,7 +1459,7 @@ bool P_CheckPosition(Mobj *thing, fixed_t x, fixed_t y, PODCollection<line_t *> 
 //
 // haleyjd 04/15/2010: Dropoff check for vanilla DOOM compatibility
 //
-static bool P_CheckDropOffVanilla(Mobj *thing, int dropoff)
+static bool P_CheckDropOffVanilla(Mobj *thing, const dropoffType_e dropoff)
 {
     if(!(thing->flags & (MF_DROPOFF | MF_FLOAT)) && clip.zref.floor - clip.zref.dropoff > STEPSIZE)
         return false; // don't stand over a dropoff
@@ -1471,10 +1472,10 @@ static bool P_CheckDropOffVanilla(Mobj *thing, int dropoff)
 //
 // haleyjd 04/15/2010: Dropoff check for BOOM compatibility
 //
-static bool P_CheckDropOffBOOM(Mobj *thing, int dropoff)
+static bool P_CheckDropOffBOOM(Mobj *thing, const dropoffType_e dropoff)
 {
     // killough 3/15/98: Allow certain objects to drop off
-    if(compatibility || !dropoff)
+    if(compatibility || dropoff == dropoffType_e::never)
     {
         if(!(thing->flags & (MF_DROPOFF | MF_FLOAT)) && clip.zref.floor - clip.zref.dropoff > STEPSIZE)
             return false; // don't stand over a dropoff
@@ -1491,7 +1492,7 @@ static bool P_CheckDropOffBOOM(Mobj *thing, int dropoff)
 // I am of the opinion that this is the single most-butchered segment of code
 // in the entire engine.
 //
-static bool P_CheckDropOffMBF(Mobj *thing, int dropoff)
+static bool P_CheckDropOffMBF(Mobj *thing, const dropoffType_e dropoff)
 {
     // killough 3/15/98: Allow certain objects to drop off
     // killough 7/24/98, 8/1/98:
@@ -1504,11 +1505,12 @@ static bool P_CheckDropOffMBF(Mobj *thing, int dropoff)
         if(getComp(comp_dropoff))
         {
             // haleyjd: note missing 202 compatibility... WOOPS!
-            if(!dropoff && (clip.zref.floor - clip.zref.dropoff > STEPSIZE))
+            if(dropoff == dropoffType_e::never && (clip.zref.floor - clip.zref.dropoff > STEPSIZE))
                 return false;
         }
-        else if(!dropoff || (dropoff == 2 && (clip.zref.floor - clip.zref.dropoff > 128 * FRACUNIT || !thing->target ||
-                                              thing->target->z > clip.zref.dropoff)))
+        else if(dropoff == dropoffType_e::never ||
+                (dropoff == dropoffType_e::limited && (clip.zref.floor - clip.zref.dropoff > 128 * FRACUNIT ||
+                                                       !thing->target || thing->target->z > clip.zref.dropoff)))
         {
             // haleyjd: I can't even mentally parse this statement with
             // any certainty.
@@ -1533,7 +1535,7 @@ static bool on3dmidtex;
 //
 // haleyjd 04/15/2010: Dropoff checking code for Eternity.
 //
-static bool P_CheckDropOffEE(Mobj *thing, int dropoff)
+static bool P_CheckDropOffEE(Mobj *thing, const dropoffType_e dropoff)
 {
     fixed_t floorz = clip.zref.floor;
 
@@ -1555,8 +1557,9 @@ static bool P_CheckDropOffEE(Mobj *thing, int dropoff)
         if(on3dmidtex)
         {
             // allow appropriate forced dropoff behavior
-            if(!dropoff || (dropoff == 2 && (thing->z - clip.zref.floor > 128 * FRACUNIT || !thing->target ||
-                                             thing->target->z > clip.zref.floor)))
+            if(dropoff == dropoffType_e::never ||
+               (dropoff == dropoffType_e::limited &&
+                (thing->z - clip.zref.floor > 128 * FRACUNIT || !thing->target || thing->target->z > clip.zref.floor)))
             {
                 // deny any move resulting in a difference > 24
                 if(thing->z - clip.zref.floor > STEPSIZE)
@@ -1575,9 +1578,9 @@ static bool P_CheckDropOffEE(Mobj *thing, int dropoff)
             if(clip.zref.floor - clip.zref.dropoff > STEPSIZE)
                 return false; // don't stand over a dropoff
         }
-        else if(!dropoff || (dropoff == 2 && // large jump down (e.g. dogs)
-                             (floorz - clip.zref.dropoff > 128 * FRACUNIT || !thing->target ||
-                              thing->target->z > clip.zref.dropoff)))
+        else if(dropoff == dropoffType_e::never || (dropoff == dropoffType_e::limited && // large jump down (e.g. dogs)
+                                                    (floorz - clip.zref.dropoff > 128 * FRACUNIT || !thing->target ||
+                                                     thing->target->z > clip.zref.dropoff)))
         {
             // haleyjd 04/14/10: This is so impossible to read that I have
             // had to restore it, because I cannot be confident that any of
@@ -1597,7 +1600,7 @@ static bool P_CheckDropOffEE(Mobj *thing, int dropoff)
     return true;
 }
 
-using dropoff_func_t = bool (*)(Mobj *, int);
+using dropoff_func_t = bool (*)(Mobj *, const dropoffType_e);
 
 //
 // Runs the spechit push specials
@@ -1707,7 +1710,7 @@ bool P_BouncerCanStepUp(const Mobj &thing, fixed_t candidateFloorZ)
 //
 // killough 3/15/98: allow dropoff as option
 //
-bool P_TryMove(Mobj *thing, fixed_t x, fixed_t y, int dropoff)
+bool P_TryMove(Mobj *thing, fixed_t x, fixed_t y, const dropoffType_e dropoff)
 {
     fixed_t        oldx, oldy, oldz;
     int            oldgroupid;
@@ -1747,10 +1750,10 @@ bool P_TryMove(Mobj *thing, fixed_t x, fixed_t y, int dropoff)
         oldy = thing->y;
         oldz = thing->z;
 
-        int ox = (emin(oldx, x) - bmaporgx) >> MAPBLOCKSHIFT;
-        int oy = (emin(oldy, y) - bmaporgy) >> MAPBLOCKSHIFT;
-        int tx = (emax(oldx, x) - bmaporgx) >> MAPBLOCKSHIFT;
-        int ty = (emax(oldy, y) - bmaporgy) >> MAPBLOCKSHIFT;
+        int ox = P_toBlockX(emin(oldx, x));
+        int oy = P_toBlockY(emin(oldy, y));
+        int tx = P_toBlockX(emax(oldx, x));
+        int ty = P_toBlockY(emax(oldy, y));
 
         bool hasportals = false;
         if(gMapHasLinePortals && !(thing->flags & (MF_TELEPORT | MF_NOCLIP)) &&
@@ -2584,8 +2587,8 @@ void P_SlideMove(Mobj *mo)
             // haleyjd: yet another compatibility fix by cph -- the
             // fix is only necessary for boom v2.01
 
-            if(!P_TryMove(mo, mo->x, mo->y + mo->momy, true))
-                if(!P_TryMove(mo, mo->x + mo->momx, mo->y, true))
+            if(!P_TryMove(mo, mo->x, mo->y + mo->momy, dropoffType_e::always))
+                if(!P_TryMove(mo, mo->x + mo->momx, mo->y, dropoffType_e::always))
                     if(demo_version == 201)
                         mo->momx = mo->momy = 0;
 
@@ -2601,7 +2604,7 @@ void P_SlideMove(Mobj *mo)
 
             // killough 3/15/98: Allow objects to drop off ledges
 
-            if(!P_TryMove(mo, mo->x + newx, mo->y + newy, true))
+            if(!P_TryMove(mo, mo->x + newx, mo->y + newy, dropoffType_e::always))
                 goto stairstep;
         }
 
@@ -2633,7 +2636,7 @@ void P_SlideMove(Mobj *mo)
                 mo->player->momy = tmymove;
         }
     } // killough 3/15/98: Allow objects to drop off ledges:
-    while(!P_TryMove(mo, mo->x + tmxmove, mo->y + tmymove, true));
+    while(!P_TryMove(mo, mo->x + tmxmove, mo->y + tmymove, dropoffType_e::always));
 }
 
 //
@@ -3404,10 +3407,10 @@ msecnode_t *P_CreateSecNodeList(Mobj *thing, fixed_t x, fixed_t y, fixed_t radiu
     else
     {
         // ioanch: classic mode
-        int xl = (pClip->bbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
-        int xh = (pClip->bbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
-        int yl = (pClip->bbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
-        int yh = (pClip->bbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
+        int xl = P_toBlockX(pClip->bbox[BOXLEFT]);
+        int xh = P_toBlockX(pClip->bbox[BOXRIGHT]);
+        int yl = P_toBlockY(pClip->bbox[BOXBOTTOM]);
+        int yh = P_toBlockY(pClip->bbox[BOXTOP]);
 
         getSectors_t context    = {};
         context.which_thinglist = which_thinglist;
@@ -3468,7 +3471,11 @@ void P_ClearGlobalLevelReferences()
     clip.numportalhit                                       = 0;
     clip.zref.sector                                        = {};
     clip.zref.slope                                         = {};
+    clip.open.midtexslopes                                  = {};
+    clip.open.floorsector                                   = nullptr;
+    clip.open.ceilsector                                    = nullptr;
     P_ClearTarget(clip.linetarget);
+    P_PreZoneFreeMidTexExtras();
 }
 
 //

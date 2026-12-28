@@ -152,12 +152,11 @@ void CB_DrawColumn_8(cb_column_t &column)
                 *dest  = colormap[source[frac >> FRACBITS]];
                 dest  += 1; // killough 11/98
                 // RENDERER_TODO: We know before call if fracstep is +/-. We can reduce branching w/ templates.
-                frac  += fracstep;
+                frac += fracstep;
                 if(frac >= heightmask)
                     frac -= heightmask;
                 else if(frac < 0)
                     frac += heightmask;
-
             }
             while(--count);
         }
@@ -260,7 +259,7 @@ void CB_DrawSkyColumn_8(cb_column_t &column)
                 *dest  = colormap[source[frac >> FRACBITS]];
                 dest  += 1; // killough 11/98
                 // RENDERER_TODO: We know before call if fracstep is +/-. We can reduce branching w/ templates.
-                frac  += fracstep;
+                frac += fracstep;
                 if(frac >= heightmask)
                     frac -= heightmask;
                 else if(frac < 0)
@@ -438,9 +437,9 @@ void CB_DrawTLColumn_8(cb_column_t &column)
             do
             {
                 *dest  = column.tranmap[(*dest << 8) + colormap[source[frac >> FRACBITS]]]; // phares
-                dest  += 1; // killough 11/98
+                dest  += 1;                                                                 // killough 11/98
                 // RENDERER_TODO: We know before call if fracstep is +/-. We can reduce branching w/ templates.
-                frac  += fracstep;
+                frac += fracstep;
                 if(frac >= heightmask)
                     frac -= heightmask;
                 else if(frac < 0)
@@ -518,7 +517,7 @@ void CB_DrawTLTRColumn_8(cb_column_t &column)
                 *dest  = SRCPIXEL; // phares
                 dest  += 1;        // killough 11/98
                 // RENDERER_TODO: We know before call if fracstep is +/-. We can reduce branching w/ templates.
-                frac  += fracstep;
+                frac += fracstep;
                 if(frac >= heightmask)
                     frac -= heightmask;
                 else if(frac < 0)
@@ -697,7 +696,7 @@ void CB_DrawTRColumn_8(cb_column_t &column)
                 *dest  = colormap[column.translation[source[frac >> FRACBITS]]]; // phares
                 dest  += 1;                                                      // killough 11/98
                 // RENDERER_TODO: We know before call if fracstep is +/-. We can reduce branching w/ templates.
-                frac  += fracstep;
+                frac += fracstep;
                 if(frac >= heightmask)
                     frac -= heightmask;
                 else if(frac < 0)
@@ -785,7 +784,7 @@ void CB_DrawFlexColumn_8(cb_column_t &column)
                 fg    = fg2rgb[fg];
                 bg    = bg2rgb[bg];
                 fg    = (fg + bg) | 0x1f07c1f;
-                *dest = RGB32k[0][0][fg & (fg >> 15)];
+                *dest = RGB32k[fg & (fg >> 15)];
 
                 dest += 1; // killough 11/98
                 // RENDERER_TODO: We know before call if fracstep is +/-. We can reduce branching w/ templates.
@@ -807,7 +806,7 @@ void CB_DrawFlexColumn_8(cb_column_t &column)
                 bg = bg2rgb[bg];
                 fg = (fg + bg) | 0x1f07c1f;
 
-                *dest  = RGB32k[0][0][fg & (fg >> 15)];
+                *dest  = RGB32k[fg & (fg >> 15)];
                 dest  += 1; // killough 11/98
                 frac  += fracstep;
 
@@ -817,7 +816,7 @@ void CB_DrawFlexColumn_8(cb_column_t &column)
                 bg = bg2rgb[bg];
                 fg = (fg + bg) | 0x1f07c1f;
 
-                *dest  = RGB32k[0][0][fg & (fg >> 15)];
+                *dest  = RGB32k[fg & (fg >> 15)];
                 dest  += 1; // killough 11/98
                 frac  += fracstep;
             }
@@ -829,7 +828,7 @@ void CB_DrawFlexColumn_8(cb_column_t &column)
                 bg = bg2rgb[bg];
                 fg = (fg + bg) | 0x1f07c1f;
 
-                *dest = RGB32k[0][0][fg & (fg >> 15)];
+                *dest = RGB32k[fg & (fg >> 15)];
             }
         }
     }
@@ -900,7 +899,7 @@ void CB_DrawFlexTRColumn_8(cb_column_t &column)
                 fg    = fg2rgb[fg];
                 bg    = bg2rgb[bg];
                 fg    = (fg + bg) | 0x1f07c1f;
-                *dest = RGB32k[0][0][fg & (fg >> 15)];
+                *dest = RGB32k[fg & (fg >> 15)];
 
                 dest += 1; // killough 11/98
                 // RENDERER_TODO: We know before call if fracstep is +/-. We can reduce branching w/ templates.
@@ -922,7 +921,7 @@ void CB_DrawFlexTRColumn_8(cb_column_t &column)
                 bg = bg2rgb[bg];
                 fg = (fg + bg) | 0x1f07c1f;
 
-                *dest  = RGB32k[0][0][fg & (fg >> 15)];
+                *dest  = RGB32k[fg & (fg >> 15)];
                 dest  += 1; // killough 11/98
                 frac  += fracstep;
 
@@ -932,7 +931,7 @@ void CB_DrawFlexTRColumn_8(cb_column_t &column)
                 bg = bg2rgb[bg];
                 fg = (fg + bg) | 0x1f07c1f;
 
-                *dest  = RGB32k[0][0][fg & (fg >> 15)];
+                *dest  = RGB32k[fg & (fg >> 15)];
                 dest  += 1; // killough 11/98
                 frac  += fracstep;
             }
@@ -944,7 +943,7 @@ void CB_DrawFlexTRColumn_8(cb_column_t &column)
                 bg = bg2rgb[bg];
                 fg = (fg + bg) | 0x1f07c1f;
 
-                *dest = RGB32k[0][0][fg & (fg >> 15)];
+                *dest = RGB32k[fg & (fg >> 15)];
             }
         }
     }
@@ -1020,7 +1019,7 @@ void CB_DrawAddColumn_8(cb_column_t &column)
                 b  = b - (b >> 5);
                 a |= b;
 
-                *dest = RGB32k[0][0][a & (a >> 15)];
+                *dest = RGB32k[a & (a >> 15)];
 
                 dest += 1; // killough 11/98
                 // RENDERER_TODO: We know before call if fracstep is +/-. We can reduce branching w/ templates.
@@ -1045,7 +1044,7 @@ void CB_DrawAddColumn_8(cb_column_t &column)
                 b  = b - (b >> 5);
                 a |= b;
 
-                *dest  = RGB32k[0][0][a & (a >> 15)];
+                *dest  = RGB32k[a & (a >> 15)];
                 dest  += 1; // killough 11/98
                 frac  += fracstep;
 
@@ -1058,7 +1057,7 @@ void CB_DrawAddColumn_8(cb_column_t &column)
                 b  = b - (b >> 5);
                 a |= b;
 
-                *dest  = RGB32k[0][0][a & (a >> 15)];
+                *dest  = RGB32k[a & (a >> 15)];
                 dest  += 1; // killough 11/98
                 frac  += fracstep;
             }
@@ -1073,7 +1072,7 @@ void CB_DrawAddColumn_8(cb_column_t &column)
                 b  = b - (b >> 5);
                 a |= b;
 
-                *dest = RGB32k[0][0][a & (a >> 15)];
+                *dest = RGB32k[a & (a >> 15)];
             }
         }
     }
@@ -1153,7 +1152,7 @@ void CB_DrawAddTRColumn_8(cb_column_t &column)
                 b  = b - (b >> 5);
                 a |= b;
 
-                *dest = RGB32k[0][0][a & (a >> 15)];
+                *dest = RGB32k[a & (a >> 15)];
 
                 dest += 1; // killough 11/98
                 // RENDERER_TODO: We know before call if fracstep is +/-. We can reduce branching w/ templates.
@@ -1178,7 +1177,7 @@ void CB_DrawAddTRColumn_8(cb_column_t &column)
                 b  = b - (b >> 5);
                 a |= b;
 
-                *dest  = RGB32k[0][0][a & (a >> 15)];
+                *dest  = RGB32k[a & (a >> 15)];
                 dest  += 1; // killough 11/98
                 frac  += fracstep;
 
@@ -1191,7 +1190,7 @@ void CB_DrawAddTRColumn_8(cb_column_t &column)
                 b  = b - (b >> 5);
                 a |= b;
 
-                *dest  = RGB32k[0][0][a & (a >> 15)];
+                *dest  = RGB32k[a & (a >> 15)];
                 dest  += 1; // killough 11/98
                 frac  += fracstep;
             }
@@ -1206,7 +1205,7 @@ void CB_DrawAddTRColumn_8(cb_column_t &column)
                 b  = b - (b >> 5);
                 a |= b;
 
-                *dest = RGB32k[0][0][a & (a >> 15)];
+                *dest = RGB32k[a & (a >> 15)];
             }
         }
     }

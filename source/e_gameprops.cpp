@@ -40,6 +40,7 @@
 #include "e_gameprops.h"
 #include "e_inventory.h"
 #include "e_lib.h"
+#include "e_player.h"
 #include "e_sound.h"
 #include "e_states.h"
 #include "e_things.h"
@@ -521,6 +522,7 @@ static void E_processGamePropsBlock(cfg_t *const props)
     if(IS_SET(ITEM_GPROP_DEFPCLASS))
     {
         E_setDynamicString(GameModeInfo->defPClassName, GI_STR_DEFPCLASS, cfg_getstr(props, ITEM_GPROP_DEFPCLASS));
+        E_VerifyDefaultPlayerClass();
     }
 
     // Determines behavior of the Teleport_EndGame line special when LevelInfo

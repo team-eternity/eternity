@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -423,7 +423,7 @@ bool P_SetMobjState(Mobj *mobj, statenum_t state)
 
         if(st->action)
         {
-            actionargs_t actionargs;
+            actionargs_t actionargs = {};
 
             actionargs.actiontype = actionargs_t::MOBJFRAME;
             actionargs.actor      = mobj;
@@ -796,7 +796,7 @@ void P_XYMovement(Mobj *mo)
 
         // killough 3/15/98: Allow objects to drop off
 
-        if(!P_TryMove(mo, ptryx, ptryy, true))
+        if(!P_TryMove(mo, ptryx, ptryy, dropoffType_e::always))
         {
             // blocked move
 
@@ -994,7 +994,8 @@ void P_XYMovement(Mobj *mo)
     // moving corresponding player, except in old demos:
 
     if(mo->momx > -STOPSPEED && mo->momx < STOPSPEED && mo->momy > -STOPSPEED && mo->momy < STOPSPEED &&
-       (!player || !(player->cmd.forwardmove | player->cmd.sidemove) || (player->mo != mo && demo_version >= 203)))
+       (!player || !(player->cmd.forwardmove | player->cmd.sidemove) ||
+        (player->mo != mo && demo_version >= 203 && (comp[comp_voodooscroller] || !(mo->intflags & MIF_SCROLLING)))))
     {
         // if in a walking frame, stop moving
 
@@ -1594,7 +1595,7 @@ static const line_t *P_avoidPortalEdges(Mobj &mobj, surf_e surf)
         box[BOXTOP]    = displace.y + AVOID_EDGE_PORTAL_RANGE;
     }
     if(displace.x != mobj.x || displace.y != mobj.y)
-        P_TryMove(&mobj, displace.x, displace.y, 1);
+        P_TryMove(&mobj, displace.x, displace.y, dropoffType_e::always);
 
     return crossedge;
 }
@@ -1697,7 +1698,7 @@ inline static void P_checkMobjProjections(Mobj &mobj)
     if(useportalgroups && (mobj.z != mobj.sprojlast.pos.z || xychanged || spritecomp != mobj.sprojlast.sprite ||
                            mobj.yscale != mobj.sprojlast.yscale))
     {
-        bool checklines = gMapHasLinePortals && xychanged;
+        //        bool checklines = gMapHasLinePortals && xychanged;
         R_CheckMobjProjections(&mobj);
         mobj.sprojlast.pos.x  = mobj.x;
         mobj.sprojlast.pos.y  = mobj.y;
@@ -1837,6 +1838,7 @@ void Mobj::Think()
     if(momx | momy || flags & MF_SKULLFLY)
     {
         P_XYMovement(this);
+        intflags &= ~MIF_SCROLLING;
         if(removed) // killough: mobj was removed
             return;
     }
@@ -2069,7 +2071,7 @@ void Mobj::ThinkRavenFast()
         {
             if(changexy)
             {
-                if(!P_TryMove(this, this->x + xfrac, this->y + yfrac, false))
+                if(!P_TryMove(this, this->x + xfrac, this->y + yfrac, dropoffType_e::never))
                 {
                     // Blocked move
                     P_ExplodeMissile(this, nullptr);
@@ -2213,6 +2215,11 @@ void Mobj::serialize(SaveArchive &arc)
     P_ArchiveArray<int>(arc, counters, NUMMOBJCOUNTERS); // Counters
     P_ArchiveArray<int>(arc, args, NUMMTARGS);           // Arguments
 
+    if(arc.saveVersion() >= 27)
+    {
+        Archive_Skin(arc, skin);
+    }
+
     if(arc.isSaving()) // Saving
     {
         unsigned int temp, targetNum, tracerNum, enemyNum;
@@ -2266,8 +2273,9 @@ void Mobj::serialize(SaveArchive &arc)
                 P_SetSkin(P_GetDefaultSkin(&players[playernum]), playernum); // haleyjd
             }
         }
-        else
+        else if(arc.saveVersion() < 27)
         {
+            // printz 2026: now that we serialize skin, no need to reset it
             // haleyjd 09/26/04: restore monster skins
             // haleyjd 07/23/09: do not clear player->mo->skin here
             if(info->altsprite != -1)
@@ -2666,16 +2674,23 @@ int P_FindDoomedNum(int type)
     static struct dnumhash_s
     {
         int first, next;
-    }  *hash;
+    }         *hash;
+    static int cachedNUMMOBJTYPES;
+
     int i;
 
     // Negative type would crash otherwise.
     if(type < 0)
         return -1;
 
-    if(!hash)
+    if(!hash || NUMMOBJTYPES != cachedNUMMOBJTYPES)
     {
-        hash = emalloctag(dnumhash_s *, sizeof(*hash) * NUMMOBJTYPES, PU_CACHE, (void **)&hash);
+        cachedNUMMOBJTYPES = NUMMOBJTYPES;
+        if(!hash)
+            hash = emalloctag(dnumhash_s *, sizeof(*hash) * NUMMOBJTYPES, PU_CACHE, (void **)&hash);
+        else
+            hash = erealloctag(dnumhash_s *, hash, sizeof(*hash) * NUMMOBJTYPES, PU_CACHE, (void **)&hash);
+
         for(i = 0; i < NUMMOBJTYPES; i++)
             hash[i].first = NUMMOBJTYPES;
         for(i = 0; i < NUMMOBJTYPES; i++)
@@ -2706,9 +2721,9 @@ void P_RespawnSpecials()
     mapthing_t  *mthing;
     int          i;
 
-    if(!(dmflags & DM_ITEMRESPAWN) ||                   // only respawn items in deathmatch
-       iquehead == iquetail ||                          // nothing left to respawn?
-       leveltime - itemrespawntime[iquetail] < 30 * 35) // wait 30 seconds
+    if(!(dmflags & DM_ITEMRESPAWN) ||                        // only respawn items in deathmatch
+       iquehead == iquetail ||                               // nothing left to respawn?
+       leveltime - itemrespawntime[iquetail] < 30 * TICRATE) // wait 30 seconds
         return;
 
     mthing = &itemrespawnque[iquetail];
@@ -3560,7 +3575,7 @@ bool P_CheckMissileSpawn(Mobj *th)
         return ok;
 
     // killough 3/15/98: no dropoff (really = don't care for missiles)
-    if(!P_TryMove(th, th->x, th->y, false))
+    if(!P_TryMove(th, th->x, th->y, dropoffType_e::never))
     {
         P_ExplodeMissile(th, nullptr);
         ok = false;

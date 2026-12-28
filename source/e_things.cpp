@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -569,7 +569,7 @@ static int E_TranMapCB(cfg_t *, cfg_opt_t *, const char *, void *);
     CFG_INT(ITEM_TNG_REACTTIME,       8,             CFGF_NONE), \
     CFG_INT(ITEM_TNG_PAINCHANCE,      0,             CFGF_NONE), \
     CFG_INT(ITEM_TNG_MASS,            100,           CFGF_NONE), \
-    CFG_INT(ITEM_TNG_RESPAWNTIME,     (12*35),       CFGF_NONE), \
+    CFG_INT(ITEM_TNG_RESPAWNTIME,     (12*TICRATE),  CFGF_NONE), \
     CFG_INT(ITEM_TNG_RESPCHANCE,      4,             CFGF_NONE), \
     CFG_INT(ITEM_TNG_AIMSHIFT,        -1,            CFGF_NONE), \
     CFG_INT(ITEM_TNG_DAMAGE,          0,             CFGF_NONE), \
@@ -903,7 +903,7 @@ static void E_ReallocThings(int numnewthings)
     static int numthingsalloc = 0;
 
     // only realloc when needed
-    if(!numthingsalloc || (NUMMOBJTYPES < numthingsalloc + numnewthings))
+    if(!numthingsalloc || (NUMMOBJTYPES + numnewthings > numthingsalloc))
     {
         int i;
 
@@ -1616,13 +1616,14 @@ static void E_ProcessDecorateStatesRecursive(cfg_t *thingsec, int thingnum, bool
 //
 void E_clearDamageFactors(mobjinfo_t *info)
 {
-    MetaInteger *mint = nullptr;
-    while((mint = info->meta->getNextTypeEx(mint)))
+    MetaTable *mtable = nullptr;
+    while((mtable = info->meta->getNextTypeEx(mtable)))
     {
-        if(!E_isModFieldName(mint->getKey(), "damagefactor"))
+        if(!E_isModFieldName(mtable->getKey(), "damagefactor"))
             continue;
-        info->meta->removeInt(mint->getKey());
-        mint = nullptr;
+        info->meta->removeObject(mtable);
+        delete mtable;
+        mtable = nullptr;
     }
 }
 
@@ -2093,7 +2094,7 @@ inline static void E_processThingPickupEffect(mobjinfo_t &mi, cfg_t *thingsec)
                 if(!(pfx.effects[i] = E_ItemEffectForName(str)))
                 {
                     E_EDFLoggedWarning(2, "Warning: invalid pickup effect: '%s'\n", str);
-                    return;
+                    continue;
                 }
             }
         }
@@ -2832,7 +2833,7 @@ void E_ProcessThing(int i, cfg_t *const thingsec, cfg_t *pcfg, const bool def)
         mobjinfo[i]->damagemod = cfg_getint(thingsec, ITEM_TNG_DAMAGEMOD);
         if(!mobjinfo[i]->damagemod)
         {
-            E_EDFLoggedErr(2, "E_ProcessThing: thing '%s': invalid zero damagemod %s\n", mobjinfo[i]->name, tempstr);
+            E_EDFLoggedErr(2, "E_ProcessThing: thing '%s': invalid zero damagemod\n", mobjinfo[i]->name);
         }
     }
 
@@ -3015,9 +3016,9 @@ void E_ProcessThing(int i, cfg_t *const thingsec, cfg_t *pcfg, const bool def)
     unsigned int numRem;
     if((numRem = cfg_size(thingsec, ITEM_TNG_REMDROPITEM)) > 0)
     {
-        for(unsigned int i = 0; i < numRem; i++)
+        for(unsigned int j = 0; j < numRem; j++)
         {
-            const char *item = cfg_getnstr(thingsec, ITEM_TNG_REMDROPITEM, i);
+            const char *item = cfg_getnstr(thingsec, ITEM_TNG_REMDROPITEM, j);
             E_removeDropItem(mobjinfo[i], item);
         }
     }
@@ -3378,7 +3379,7 @@ static void E_populateEDFThingGroup(ThingGroup &group, cfg_t *gsec)
                 }
             }
         }
-        else if(!visited[type]) // don't scream if visited
+        else if(type == -1) // don't scream if visited
         {
             E_EDFLoggedWarning(2, "Warning: unknown type '%s' for group '%s'\n", tempstr, group.name.constPtr());
         }
@@ -3621,6 +3622,12 @@ static void E_copyThingPickupEffect(const e_pickupfx_t &source, e_pickupfx_t &de
 //
 static void E_checkThingForPickup(int num, cfg_t *thingsec, cfg_t *pcfg, byte *hitlist)
 {
+    // Just like when processing thingtypes, thingsec can be null, which happens when
+    // inheriting on a new runtime EDF load from a previous EDF generation. Skip, as
+    // already defined.
+    if(!thingsec)
+        return;
+
     const char *name = cfg_title(thingsec);
     I_Assert(num >= 0 && num < NUMMOBJTYPES, "Caught num %d thingtype for name '%s'!\n", num, name);
     if(hitlist[num])

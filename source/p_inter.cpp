@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -35,6 +35,7 @@
 #include "d_player.h"
 #include "doomstat.h"
 #include "dstrings.h"
+#include "e_compatibility.h"
 #include "e_edf.h"
 #include "e_inventory.h"
 #include "e_lib.h"
@@ -304,6 +305,13 @@ static void P_consumeSpecial(player_t *activator, Mobj *special)
     }
 }
 
+static void P_invalidWeaponError(Mobj *special, const itemeffect_t *giver)
+{
+    doom_printf(FC_ERROR "Invalid weaponinfo given in weapongiver: '%s'\a\n", giver->getKey());
+    if(special)
+        special->remove();
+}
+
 //
 // Compat P_giveWeapon, to stop demos catching on fire for some reason
 //
@@ -315,6 +323,12 @@ static bool P_giveWeaponCompat(player_t &player, const itemeffect_t *giver, Item
     itemeffect_t *ammogiven  = nullptr;
     itemeffect_t *ammo       = nullptr;
     ammogiven                = giver->getNextKeyAndTypeEx(ammogiven, "ammogiven");
+
+    if(!wp) // would crash otherwise
+    {
+        P_invalidWeaponError(special, giver);
+        return false;
+    }
 
     int giveammo, dropammo, dmstayammo, coopstayammo;
     if(ammogiven)
@@ -422,9 +436,7 @@ static bool P_giveWeapon(player_t &player, const itemeffect_t *giver, ItemOrigin
     weaponinfo_t *wp       = E_WeaponForName(giver->getString("weapon", ""));
     if(!wp)
     {
-        doom_printf(FC_ERROR "Invalid weaponinfo given in weapongiver: '%s'\a\n", giver->getKey());
-        if(special)
-            special->remove();
+        P_invalidWeaponError(special, giver);
         return false;
     }
 
@@ -1431,7 +1443,7 @@ e_pickupfx_t *P_GetPickUpEffect(const Mobj *special)
 void P_TouchSpecialThing(Mobj *special, Mobj *toucher)
 {
     player_t           *player;
-    const e_pickupfx_t *pickup, *temp;
+    const e_pickupfx_t *pickup;
     bool                pickedup = false;
     const char         *message  = nullptr;
     const char         *sound    = nullptr;
@@ -1729,7 +1741,8 @@ static void P_KillMobj(Mobj *source, Mobj *target, emod_t *mod)
     P_DropItems(target, false);
 
     if(EV_ActivateSpecialNum(target->special, target->args, target, false))
-        target->special = 0; // Stop special from executing if revived/respawned
+        if(E_CompatHackAllowMobjDeathSpecialReset(*target))
+            target->special = 0; // Stop special from executing if revived/respawned
 }
 
 //
@@ -2410,7 +2423,7 @@ void P_DamageMobj(Mobj *target, Mobj *inflictor, Mobj *source, int damage, int m
         int16_t tf = GameModeInfo->thrustFactor;
 
         // SoM: restructured a bit
-        fixed_t  thrust = damage * (FRACUNIT >> 3) * tf / target->info->mass;
+        fixed_t  thrust = damage * (FRACUNIT >> 3) * tf / (target->info->mass ? target->info->mass : 1);
         unsigned ang;
 
         {

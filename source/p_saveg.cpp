@@ -840,12 +840,42 @@ static void P_ArchivePlayers(SaveArchive &arc)
             int       j;
             player_t &p = players[i];
 
-            arc << p.playerstate << p.cmd.actions << p.cmd.angleturn << p.cmd.chatchar << p.cmd.consistency
-                << p.cmd.forwardmove << p.cmd.look << p.cmd.sidemove << p.viewz << p.viewheight << p.deltaviewheight
-                << p.bob << p.pitch << p.momx << p.momy << p.health << p.armorpoints << p.armorfactor << p.armordivisor
-                << p.totalfrags << p.extralight << p.cheats << p.refire << p.killcount << p.itemcount << p.secretcount
-                << p.didsecret << p.damagecount << p.bonuscount << p.fixedcolormap << p.colormap << p.quake
-                << p.jumptime << p.inv_ptr;
+            byte    cmdActions, cmdChatChar;
+            int8_t  cmdForwardMove, cmdSideMove;
+            int16_t cmdAngleTurn, cmdConsistency, cmdLook;
+
+            // NOTE: do not serialize ticcmd_t directly, as it's packed and misaligned (undefined behavior to refer to
+            // its fields)
+            if(arc.isSaving())
+            {
+                cmdActions     = p.cmd.actions;
+                cmdAngleTurn   = p.cmd.angleturn;
+                cmdChatChar    = p.cmd.chatchar;
+                cmdConsistency = p.cmd.consistency;
+                cmdForwardMove = p.cmd.forwardmove;
+                cmdLook        = p.cmd.look;
+                cmdSideMove    = p.cmd.sidemove;
+            }
+
+            arc << p.playerstate;
+            arc << cmdActions << cmdAngleTurn << cmdChatChar << cmdConsistency << cmdForwardMove << cmdLook
+                << cmdSideMove;
+
+            if(arc.isLoading())
+            {
+                p.cmd.actions     = cmdActions;
+                p.cmd.angleturn   = cmdAngleTurn;
+                p.cmd.chatchar    = cmdChatChar;
+                p.cmd.consistency = cmdConsistency;
+                p.cmd.forwardmove = cmdForwardMove;
+                p.cmd.look        = cmdLook;
+                p.cmd.sidemove    = cmdSideMove;
+            }
+
+            arc << p.viewz << p.viewheight << p.deltaviewheight << p.bob << p.pitch << p.momx << p.momy << p.health
+                << p.armorpoints << p.armorfactor << p.armordivisor << p.totalfrags << p.extralight << p.cheats
+                << p.refire << p.killcount << p.itemcount << p.secretcount << p.didsecret << p.damagecount
+                << p.bonuscount << p.fixedcolormap << p.colormap << p.quake << p.jumptime << p.inv_ptr;
 
             if(arc.saveVersion() >= 22)
                 arc << p.morphTics << p.headThrust;

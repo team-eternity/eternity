@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley, Max Waine, et al.
+// Copyright (C) 2026 James Haley, Max Waine, Ioan Chera et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -98,7 +98,7 @@ static MetaTable e_effectsTable;
 // Add an item effect from a cfg_t definition.
 //
 static void          E_convertKeywordEnumsToStrings(MetaTable &table);
-static itemeffect_t *E_addItemEffect(cfg_t *cfg, const char *const cfgSecName, const int secNum)
+static itemeffect_t *E_addItemEffect(cfg_t *cfg, const char *const cfgSecName, const int secNum, int classId)
 {
     itemeffect_t *table;
     const char   *name = cfg_title(cfg);
@@ -108,7 +108,7 @@ static itemeffect_t *E_addItemEffect(cfg_t *cfg, const char *const cfgSecName, c
         table = new itemeffect_t(name);
         e_effectsTable.addObject(table);
     }
-    else if(table->getInt(keyClass, ITEMFX_NONE) != secNum)
+    else if(table->getInt(keyClass, ITEMFX_NONE) != classId)
     {
         E_EDFLoggedWarning(2,
                            "E_addItemEffect: Multiple item effects with same name "
@@ -622,7 +622,7 @@ static void E_processItemEffects(cfg_t *cfg)
         // process each section of the current type
         for(unsigned int secNum = 0; secNum < numSections; secNum++)
         {
-            auto newEffect = E_addItemEffect(cfg_getnsec(cfg, cfgSecName, secNum), cfgSecName, secNum);
+            auto newEffect = E_addItemEffect(cfg_getnsec(cfg, cfgSecName, secNum), cfgSecName, secNum, i);
 
             // add the item effect type and name as properties
             newEffect->setInt(keyClass, i);
@@ -844,6 +844,7 @@ static void E_collectKeyItems()
 
 static PODCollection<itemeffect_t *> e_weaponsLookup;
 
+#if 0
 static size_t E_getNumWeaponItems()
 {
     return e_weaponsLookup.getLength();
@@ -853,6 +854,7 @@ static itemeffect_t *E_weaponItemForIndex(size_t idx)
 {
     return e_weaponsLookup[idx];
 }
+#endif
 
 static void E_collectWeaponTypes()
 {
@@ -1131,11 +1133,11 @@ static void E_processLockDefColor(lockdef_t *lock, const char *value)
     if(lock->numRequiredKeys + lock->numAnyLists == 1)
     {
         I_Assert(lock->numRequiredKeys >= 0 && lock->numAnyLists >= 0, "Negative key count");
-        if(lock->numRequiredKeys && !lock->requiredKeys[0]->hasKey("_lockDefID"))
+        if(lock->numRequiredKeys && lock->requiredKeys[0] && !lock->requiredKeys[0]->hasKey("_lockDefID"))
             lock->requiredKeys[0]->setInt("_lockDefID", lock->id);
         else if(lock->numAnyLists)
             for(int i = 0; i < lock->anyKeys[0].numKeys; ++i)
-                if(!lock->anyKeys[0].keys[i]->hasKey("_lockDefID"))
+                if(lock->anyKeys[0].keys[i] && !lock->anyKeys[0].keys[i]->hasKey("_lockDefID"))
                     lock->anyKeys[0].keys[i]->setInt("_lockDefID", lock->id);
     }
 }
@@ -1655,7 +1657,7 @@ static void E_processPickupEffect(cfg_t *sec)
             if(!(pfx->effects[i] = E_ItemEffectForName(str)))
             {
                 E_EDFLoggedWarning(2, "Warning: invalid pickup effect: '%s'\n", str);
-                return;
+                continue;
             }
             else if(pfx->effects[i]->getInt(keyArtifactType, NUMARTITYPES) == ARTI_WEAPON)
             {

@@ -40,6 +40,7 @@
 #include "m_compare.h"
 #include "m_collection.h"
 #include "m_queue.h"
+#include "m_utils.h"
 #include "p_info.h"
 #include "p_inter.h"
 #include "p_map.h"
@@ -766,10 +767,10 @@ static void Polyobj_linkToBlockmap(polyobj_t *po)
         M_AddToBox(blockbox, po->vertices[i]->x, po->vertices[i]->y);
 
     // adjust bounding box relative to blockmap
-    blockbox[BOXRIGHT]  = (blockbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
-    blockbox[BOXLEFT]   = (blockbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
-    blockbox[BOXTOP]    = (blockbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
-    blockbox[BOXBOTTOM] = (blockbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXRIGHT]  = P_toBlockX(blockbox[BOXRIGHT]);
+    blockbox[BOXLEFT]   = P_toBlockX(blockbox[BOXLEFT]);
+    blockbox[BOXTOP]    = P_toBlockY(blockbox[BOXTOP]);
+    blockbox[BOXBOTTOM] = P_toBlockY(blockbox[BOXBOTTOM]);
 
     // link polyobject to every block its bounding box intersects
     for(y = blockbox[BOXBOTTOM]; y <= blockbox[BOXTOP]; ++y)
@@ -999,10 +1000,19 @@ static bool PolyobjIT_clipThings(int x, int y, int groupid, void *data)
         next = mo->bnext;
 
         // always push players even if not solid
-        if(!Polyobj_canPushThing(*mo) || Polyobj_untouched(&context->line, mo) || mo->groupid != groupid ||
-           !P_ThingReachesGroupVertically(mo, context->line.frontsector->groupid,
-                                          linesector.srf.floor.getZAt(mo->x, mo->y) / 2 +
-                                              linesector.srf.ceiling.getZAt(mo->x, mo->y) / 2))
+        if(mo->groupid != groupid || !Polyobj_canPushThing(*mo) || Polyobj_untouched(&context->line, mo))
+            continue;
+
+        v2fixed_t destpos = {};
+
+        const sector_t *thingReachedSector = P_ThingReachesGroupVertically(
+            mo, context->line.frontsector->groupid,
+            linesector.srf.floor.getZAt(mo->x, mo->y) / 2 + linesector.srf.ceiling.getZAt(mo->x, mo->y) / 2, &destpos);
+        if(!thingReachedSector)
+            continue;
+        if(demo_version >= 407 && mo->groupid != context->line.frontsector->groupid &&
+           (mo->z + mo->height <= P_PortalOrSurfZ(thingReachedSector->srf.floor, destpos) ||
+            mo->z >= P_PortalOrSurfZ(thingReachedSector->srf.ceiling, destpos)))
         {
             continue;
         }
@@ -1029,7 +1039,7 @@ static bool PolyobjIT_clipThings(int x, int y, int groupid, void *data)
                                          context->line.v1->y - context->oldLinePos.y };
             mo->x                   += FixedMul(vec.x, 72090); // FRACUNIT * 1.1
             mo->y                   += FixedMul(vec.y, 72090);
-            if(!P_TryMove(mo, pos.x, pos.y, 1))
+            if(!P_TryMove(mo, pos.x, pos.y, dropoffType_e::always))
             {
                 mo->x = pos.x;
                 mo->y = pos.y;
@@ -1244,7 +1254,7 @@ static void Polyobj_moveObjectsInside(const polyobj_t &po, fixed_t dx, fixed_t d
 
         bool p = false;
         if(!imm.onground || imm.mobj->zref.floorgroupid != imm.mobj->groupid)
-            p = P_TryMove(imm.mobj, imm.mobj->x + dx, imm.mobj->y + dy, 1);
+            p = P_TryMove(imm.mobj, imm.mobj->x + dx, imm.mobj->y + dy, dropoffType_e::always);
 
         if(!p)
         {
@@ -1352,8 +1362,10 @@ static bool PolyobjIT_collectControlThings(int x, int y, int groupid, void *data
             if(line->special && !(mo->flags & MF_TELEPORT))
             {
                 const linkoffset_t *link = P_GetLinkOffset(mo->groupid, line->frontsector->groupid);
-                context->linesToCross.add(LineRelation{
-                    .line = *line, .mobj = MobjReference(mo), .side = P_PointOnLineSide(mo->x + link->x, mo->y + link->y, line) });
+                context->linesToCross.add(
+                    LineRelation{ .line = *line,
+                                  .mobj = MobjReference(mo),
+                                  .side = P_PointOnLineSide(mo->x + link->x, mo->y + link->y, line) });
             }
         }
     }
@@ -1540,7 +1552,7 @@ static bool Polyobj_moveXY(polyobj_t *po, fixed_t x, fixed_t y, bool onload = fa
                 // We got one which we may want to move
                 if(P_mobjOnSurface(*pt.thing.get()) && pt.thing->zref.floorgroupid == pt.interiorgroupid)
                 {
-                    if(!P_TryMove(pt.thing.get(), pt.thing->x + x, pt.thing->y + y, 1))
+                    if(!P_TryMove(pt.thing.get(), pt.thing->x + x, pt.thing->y + y, dropoffType_e::always))
                     {
                         // If couldn't move, still adjust Z references
                         Polyobj_updateZRef(*pt.thing.get());
@@ -1556,7 +1568,7 @@ static bool Polyobj_moveXY(polyobj_t *po, fixed_t x, fixed_t y, bool onload = fa
             }
         }
         for(MobjReference &mobj : controlThings.thingsToCarry)
-            if(!P_TryMove(mobj.get(), mobj->x + vec.x, mobj->y + vec.y, 1))
+            if(!P_TryMove(mobj.get(), mobj->x + vec.x, mobj->y + vec.y, dropoffType_e::always))
                 Polyobj_updateZRef(*mobj.get());
         Polyobj_makeThingsCrossLinesAfterMovement(controlThings);
         // Now move the airborne things inside the polyobject portal, except for the ceiling hangers
@@ -1612,7 +1624,6 @@ void Polyobj_MoveToXY(polyobj_t *po, fixed_t x, fixed_t y)
     {
         Polyobj_vecSub(po->vertices[i], &dist);
         po->tmpVerts[i] = *po->vertices[i]; // backup position
-        Polyobj_vecSub2(&(po->origVerts[i]), po->vertices[i], &dest);
     }
     po->lastBackupTic = gametic;
 
@@ -1800,7 +1811,7 @@ static bool Polyobj_rotate(polyobj_t *po, angle_t delta, bool onload = false)
             Polyobj_rotatePoint(rotinfo, origin, delta >> ANGLETOFINESHIFT);
             rotinfo.x -= link->x;
             rotinfo.y -= link->y;
-            if(!P_TryMove(mobj.get(), rotinfo.x, rotinfo.y, 1))
+            if(!P_TryMove(mobj.get(), rotinfo.x, rotinfo.y, dropoffType_e::always))
                 Polyobj_updateZRef(*mobj.get());
             mobj->angle += delta;
         }

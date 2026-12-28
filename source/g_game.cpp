@@ -339,7 +339,7 @@ void G_BuildTiccmd(ticcmd_t *cmd)
     if(gameactions[ka_user4])
         cmd->actions |= AC_USER4;
 
-    int mlook = allowmlook && (gameactions[ka_mlook] || automlook);
+    const int mlook = allowmlook && (gameactions[ka_mlook] || automlook);
 
     // console commands
     cmd->chatchar = C_dequeueChatChar();
@@ -1009,6 +1009,8 @@ struct complevel_s
     { 335, 335, false }, // comp_special
     { 337, 337, false }, // comp_ninja
     { 340, 340, false }, // comp_jump
+    { 406, 406, false }, // comp_thingsectorlight (FIXME: use MBF version number?)
+    { 221, 221, true  }, // comp_voodooscroller
     { 0,   0,   false }
 };
 
@@ -1974,7 +1976,7 @@ void G_ForceFinale()
     if(LevelInfo.finaleType == FINALE_TEXT) // modify finale type?
         LevelInfo.finaleType = GameModeInfo->teleEndGameFinaleType;
 
-    P_EnsureDefaultStoryText(false);
+    P_EnsureDefaultStoryText(ExitType::normal);
 
     // set other variables for consistency
     LevelInfo.killFinale       = false;
@@ -2214,7 +2216,7 @@ void G_Ticker()
             G_DoCompleted();
             break;
         case ga_victory: //
-            F_StartFinale(secretexit);
+            F_StartFinale(secretexit ? ExitType::secret : ExitType::normal);
             break;
         case ga_worlddone: //
             G_DoWorldDone();
@@ -2804,7 +2806,7 @@ void G_WorldDone()
         players[consoleplayer].didsecret = true;
 
     if(G_doFinale())
-        F_StartFinale(secretexit);
+        F_StartFinale(secretexit ? ExitType::secret : ExitType::normal);
 }
 
 static skill_t d_skill;
@@ -3093,6 +3095,7 @@ void G_SetFastParms(int fast_pending)
     static PODCollection<int> originalStateTics;
     MetaSpeedSet             *mss;
 
+    size_t originalLength = originalStateTics.getLength();
     if(fast != fast_pending) // only change if necessary
     {
         if((fast = fast_pending))
@@ -3119,6 +3122,14 @@ void G_SetFastParms(int fast_pending)
         }
         else
         {
+            if(originalLength != static_cast<size_t>(NUMSTATES))
+            {
+                originalStateTics.resize(NUMSTATES);
+                // Populate the new originals with the given values
+                for(size_t i = originalLength; i < NUMSTATES; ++i)
+                    if(states[i]->flags & STATEF_SKILL5FAST)
+                        originalStateTics[i] = states[i]->tics;
+            }
             for(int i = 0; i < NUMSTATES; i++)
             {
                 if(states[i]->flags & STATEF_SKILL5FAST)
@@ -3130,6 +3141,21 @@ void G_SetFastParms(int fast_pending)
                 MetaTable *meta = mobjinfo[i]->meta;
                 if((mss = meta->getObjectKeyAndTypeEx<MetaSpeedSet>(speedsetKey)))
                     mobjinfo[i]->speed = mss->getNormalSpeed();
+            }
+        }
+    }
+    else if(fast && originalLength && NUMSTATES > originalLength)
+    {
+        originalStateTics.resize(NUMSTATES);
+        for(size_t i = originalLength; i < NUMSTATES; ++i)
+        {
+            if(states[i]->flags & STATEF_SKILL5FAST)
+            {
+                originalStateTics[i] = states[i]->tics;
+                // killough 4/10/98
+                // don't change 1->0 since it causes cycles
+                if(states[i]->tics != 1 || demo_compatibility)
+                    states[i]->tics >>= 1;
             }
         }
     }
@@ -3337,7 +3363,7 @@ byte *G_WriteOptions(byte *demoptr)
     *demoptr++ = monkeys; // byte 26
 
     // killough 10/98: a compatibility vector now
-    for(int i = 0; i < COMP_TOTAL; i++)
+    for(int i = 0; i < emin(COMP_TOTAL, MBF_COMP_TOTAL); i++)
         *demoptr++ = comp[i] != 0; // bytes 27 - 58 : comp
     for(int i = COMP_TOTAL; i < MBF_COMP_TOTAL; i++)
         *demoptr++ = 0; // comp padding
@@ -3427,7 +3453,7 @@ byte *G_ReadOptions(byte *demoptr)
 
         { // killough 10/98: a compatibility vector now
             int i;
-            for(i = 0; i < COMP_TOTAL; ++i)
+            for(i = 0; i < emin(COMP_TOTAL, MBF_COMP_TOTAL); ++i)
                 comp[i] = *demoptr++;
             for(int i = COMP_TOTAL; i < MBF_COMP_TOTAL; i++)
                 demoptr++; // comp padding

@@ -87,7 +87,7 @@ protected:
             toinsert->object     = object;
             toinsert->next       = listroot->next;
             listroot->next       = toinsert;
-            return toinsert;
+            return listroot; // return the node containing our element, may be different
         }
 
         for(curr = listroot; curr->next != nullptr && curr != toinsert; curr = curr->next)

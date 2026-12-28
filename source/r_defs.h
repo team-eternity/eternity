@@ -683,6 +683,11 @@ struct spritedef_t
     spriteframe_t *spriteframes;
 };
 
+inline static bool R_badFrame(int frame, const spritedef_t *sprdef)
+{
+    return frame >= sprdef->numframes || !sprdef->spriteframes || sprdef->spriteframes[frame].rotate == -1;
+}
+
 // SoM: Information used in texture mapping sloped planes
 struct rslope_t
 {

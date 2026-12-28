@@ -154,6 +154,9 @@ void A_MushroomEx(actionargs_t *actionargs)
     damage     = E_ArgAsInt(args, 4, 128);
     radius     = E_ArgAsInt(args, 5, 128);
 
+    if(thingtype < 0 /* || ShotType == -1*/)
+        thingtype = E_SafeThingType(MT_FATSHOT);
+
     P_Mushroom(actor, thingtype, thingcount, vrange, hrange, damage, radius);
 }
 
@@ -538,7 +541,7 @@ void A_SpawnEx(actionargs_t *actionargs)
     if(P_Random(pr_spawnexchance) >= spawnchance)
         return; // look, ma, it's nothing!
 
-    thingtype = E_ArgAsThingNumG0(args, 0);
+    thingtype = E_ArgAsThingNum(args, 0);
     flags     = E_ArgAsFlags(args, 1, &spawnex_flagset);
     xpos      = E_ArgAsFixed(args, 2, 0);
     ypos      = E_ArgAsFixed(args, 3, 0);
@@ -841,6 +844,12 @@ void A_GenTracer(actionargs_t *actionargs)
 
     if(!dest || dest->health <= 0)
         return;
+
+    if(!actor->info->speed)
+    {
+        doom_warningf("A_GenTracer: division by zero");
+        return;
+    }
 
     // ioanch 20151230: portal-aware
     fixed_t dx = getThingX(actor, dest);
@@ -1294,7 +1303,7 @@ void A_ThingSummon(actionargs_t *actionargs)
     // Check for movements.
     // killough 3/15/98: don't jump over dropoffs:
 
-    if(!P_TryMove(newmobj, newmobj->x, newmobj->y, false))
+    if(!P_TryMove(newmobj, newmobj->x, newmobj->y, dropoffType_e::never))
     {
         actionargs_t dieaction;
 

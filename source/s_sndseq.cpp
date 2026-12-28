@@ -497,6 +497,11 @@ static void S_RunSequence(SndSeq_t *curSeq)
         {
             int min = CMD_ARG1(data);
             int max = CMD_ARG2(data);
+            if(max - min + 1 == 0)
+            {
+                doom_warningf("Sound sequence random delay: division by zero (max = min - 1)");
+                max = min;
+            }
             curSeq->delayCounter =
                 vanilla_heretic ? min + (P_Random(pr_envirotics) % (max - min + 1)) : (int)M_RangeRandomEx(min, max);
 

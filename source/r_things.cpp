@@ -42,6 +42,7 @@
 #include "m_bbox.h"
 #include "m_compare.h"
 #include "m_swap.h"
+#include "m_utils.h"
 #include "p_chase.h"
 #include "p_info.h"
 #include "p_maputl.h" // ioanch 20160125
@@ -80,8 +81,8 @@ extern int global_cmap_index; // haleyjd: NGCS
 //
 // Defines
 
-static constexpr fixed_t MINZ        = FRACUNIT * 4;
-static constexpr int     BASEYCENTER = 100;
+// static constexpr fixed_t MINZ        = FRACUNIT * 4;
+static constexpr int BASEYCENTER = 100;
 
 inline static bool IS_FULLBRIGHT(const Mobj *const actor)
 {
@@ -1313,8 +1314,7 @@ static void R_projectSprite(cmapcontext_t &cmapcontext, spritecontext_t &spritec
 
     sprdef = &sprites[thing->sprite];
 
-    if(((thing->frame & FF_FRAMEMASK) >= sprdef->numframes) || !(sprdef->spriteframes) ||
-       sprdef->spriteframes[thing->frame & FF_FRAMEMASK].rotate == -1)
+    if(R_badFrame(thing->frame & FF_FRAMEMASK, sprdef))
     {
         g_badFrameMobjs.enqueue(const_cast<Mobj *>(thing));
         return;
@@ -2476,8 +2476,10 @@ void R_LinkSpriteProj(Mobj &thing)
 
     // TODO: don't link (and unlink) if DONTDRAW
     I_Assert(sprites && spritewidth && spriteoffset, "We don't have sprites defined here!");
+    if(thing.sprite < 0 || thing.sprite >= numsprites)
+        return;
     const spritedef_t &sprdef = sprites[thing.sprite];
-    if(!sprdef.numframes)
+    if(R_badFrame(thing.frame & FF_FRAMEMASK, &sprdef))
         return;
     const spriteframe_t &sprframe = sprdef.spriteframes[thing.frame & FF_FRAMEMASK];
     fixed_t              maxradius;
@@ -2532,10 +2534,14 @@ void R_LinkSpriteProj(Mobj &thing)
         bbox[BOXLEFT]   = outeritem.coord.x - maxradius;
         bbox[BOXRIGHT]  = outeritem.coord.x + maxradius;
 
-        const int bx1 = eclamp((bbox[BOXLEFT] - bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
-        const int bx2 = eclamp((bbox[BOXRIGHT] - bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
-        const int by1 = eclamp((bbox[BOXBOTTOM] - bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
-        const int by2 = eclamp((bbox[BOXTOP] - bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
+        const int bx1 =
+            eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXLEFT]) - bmaporgx) / MAPBLOCKSIZE), 0, bmapwidth - 1);
+        const int bx2 = eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXRIGHT]) - bmaporgx) / MAPBLOCKSIZE), 0,
+                               bmapwidth - 1);
+        const int by1 = eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXBOTTOM]) - bmaporgy) / MAPBLOCKSIZE), 0,
+                               bmapheight - 1);
+        const int by2 =
+            eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXTOP]) - bmaporgy) / MAPBLOCKSIZE), 0, bmapheight - 1);
 
         for(int by = by1; by <= by2; ++by)
         {
@@ -2927,7 +2933,7 @@ static void R_drawParticle(const contextbounds_t &bounds, vissprite_t *vis, cons
                 {
                     bg      = bg2rgb[*dest];
                     bg      = (fg + bg) | 0x1f07c1f;
-                    *dest++ = RGB32k[0][0][bg & (bg >> 15)];
+                    *dest++ = RGB32k[bg & (bg >> 15)];
                 }
                 while(--count);
                 dest += spacing; // go to next row

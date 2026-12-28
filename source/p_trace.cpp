@@ -31,6 +31,7 @@
 #include "e_exdata.h"
 #include "e_puff.h"
 #include "metaapi.h"
+#include "m_utils.h"
 #include "p_map.h"
 #include "p_maputl.h"
 #include "p_mobj.h"
@@ -1306,10 +1307,10 @@ bool P_PathTraverse(v2fixed_t v1, v2fixed_t v2, int flags, traverser_t trav, voi
         visiting.polys.init(numPolyObjects);
     }
 
-    if(!((v1.x - bmaporgx) & (MAPBLOCKSIZE - 1)))
+    if(!(wrapSub(v1.x, bmaporgx) & (MAPBLOCKSIZE - 1)))
         v1.x += FRACUNIT; // don't side exactly on a line
 
-    if(!((v1.y - bmaporgy) & (MAPBLOCKSIZE - 1)))
+    if(!(wrapSub(v1.y, bmaporgy) & (MAPBLOCKSIZE - 1)))
         v1.y += FRACUNIT; // don't side exactly on a line
 
     if(info.flags & PT_COMPATIBILITY)
@@ -1346,10 +1347,10 @@ bool P_PathTraverse(v2fixed_t v1, v2fixed_t v2, int flags, traverser_t trav, voi
         xt2 = int(_x2 >> MAPBLOCKSHIFT);
         yt2 = int(_y2 >> MAPBLOCKSHIFT);
 
-        v1.x -= bmaporgx;
-        v1.y -= bmaporgy;
-        v2.x -= bmaporgx;
-        v2.y -= bmaporgy;
+        v1.x = wrapSub(v1.x, bmaporgx);
+        v1.y = wrapSub(v1.y, bmaporgy);
+        v2.x = wrapSub(v2.x, bmaporgx);
+        v2.y = wrapSub(v2.y, bmaporgy);
     }
     else
     {
@@ -1377,13 +1378,13 @@ bool P_PathTraverse(v2fixed_t v1, v2fixed_t v2, int flags, traverser_t trav, voi
     {
         mapxstep  = 1;
         partial.x = FRACUNIT - (mapx1 & (FRACUNIT - 1));
-        ystep     = FixedDiv(v2.y - v1.y, D_abs(v2.x - v1.x));
+        ystep     = FixedDiv(wrapSub(v2.y, v1.y), D_abs(wrapSub(v2.x, v1.x)));
     }
     else if(xt2 < xt1)
     {
         mapxstep  = -1;
         partial.x = mapx1 & (FRACUNIT - 1);
-        ystep     = FixedDiv(v2.y - v1.y, D_abs(v2.x - v1.x));
+        ystep     = FixedDiv(wrapSub(v2.y, v1.y), D_abs(wrapSub(v2.x, v1.x)));
     }
     else
     {
@@ -1398,13 +1399,13 @@ bool P_PathTraverse(v2fixed_t v1, v2fixed_t v2, int flags, traverser_t trav, voi
     {
         mapystep  = 1;
         partial.y = FRACUNIT - (mapy1 & (FRACUNIT - 1));
-        xstep     = FixedDiv(v2.x - v1.x, D_abs(v2.y - v1.y));
+        xstep     = FixedDiv(wrapSub(v2.x, v1.x), D_abs(wrapSub(v2.y, v1.y)));
     }
     else if(yt2 < yt1)
     {
         mapystep  = -1;
         partial.y = mapy1 & (FRACUNIT - 1);
-        xstep     = FixedDiv(v2.x - v1.x, D_abs(v2.y - v1.y));
+        xstep     = FixedDiv(wrapSub(v2.x, v1.x), D_abs(wrapSub(v2.y, v1.y)));
     }
     else
     {

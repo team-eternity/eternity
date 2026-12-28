@@ -409,7 +409,7 @@ void V_ColorBlockTLScaled(VBuffer *dest, byte color, int x, int y, int w, int h,
         while(th--)
         {
             row    = (fg2rgb[color] + bg2rgb[*col]) | 0x1f07c1f;
-            *col++ = RGB32k[0][0][row & (row >> 15)];
+            *col++ = RGB32k[row & (row >> 15)];
         }
 
         d += dest->pitch;
@@ -480,7 +480,7 @@ void V_ColorBlockTL(VBuffer *buffer, byte color, int x, int y, int w, int h, int
         while(th--)
         {
             col   = (fg2rgb[color] + bg2rgb[*row]) | 0x1f07c1f;
-            *row  = RGB32k[0][0][col & (col >> 15)];
+            *row  = RGB32k[col & (col >> 15)];
             row  += buffer->width;
         }
 

@@ -34,6 +34,7 @@
 #include "i_system.h"
 #include "m_bbox.h"
 #include "m_compare.h"
+#include "m_utils.h"
 #include "p_maputl.h"
 #include "p_portal.h"
 #include "p_portalblockmap.h"
@@ -233,27 +234,29 @@ static const line_t *P_exactTraverseClosest(const divline_t &trace, fixed_t &fra
     M_AddToBox2(bbox, trace.x, trace.y);
     M_AddToBox2(bbox, trace.x + trace.dx, trace.y + trace.dy);
 
-    bbox[BOXLEFT]   -= bmaporgx;
-    bbox[BOXRIGHT]  -= bmaporgx;
-    bbox[BOXBOTTOM] -= bmaporgy;
-    bbox[BOXTOP]    -= bmaporgy;
+    int64_t longbox[4];
+
+    longbox[BOXLEFT]   = static_cast<int64_t>(bbox[BOXLEFT]) - bmaporgx;
+    longbox[BOXRIGHT]  = static_cast<int64_t>(bbox[BOXRIGHT]) - bmaporgx;
+    longbox[BOXBOTTOM] = static_cast<int64_t>(bbox[BOXBOTTOM]) - bmaporgy;
+    longbox[BOXTOP]    = static_cast<int64_t>(bbox[BOXTOP]) - bmaporgy;
 
     // If the box edges lie exactly on map block edges, push them a bit to ensure edge linedefs are
     // captured
-    if(!(bbox[BOXLEFT] & MAPBMASK))
-        --bbox[BOXLEFT];
-    if(!(bbox[BOXRIGHT] & MAPBMASK))
-        ++bbox[BOXRIGHT];
-    if(!(bbox[BOXBOTTOM] & MAPBMASK))
-        --bbox[BOXBOTTOM];
-    if(!(bbox[BOXTOP] & MAPBMASK))
-        ++bbox[BOXTOP];
+    if(!(longbox[BOXLEFT] & MAPBMASK))
+        --longbox[BOXLEFT];
+    if(!(longbox[BOXRIGHT] & MAPBMASK))
+        ++longbox[BOXRIGHT];
+    if(!(longbox[BOXBOTTOM] & MAPBMASK))
+        --longbox[BOXBOTTOM];
+    if(!(longbox[BOXTOP] & MAPBMASK))
+        ++longbox[BOXTOP];
 
     // Transform into blockmap bounding box
-    bbox[BOXLEFT]   >>= MAPBLOCKSHIFT;
-    bbox[BOXRIGHT]  >>= MAPBLOCKSHIFT;
-    bbox[BOXBOTTOM] >>= MAPBLOCKSHIFT;
-    bbox[BOXTOP]    >>= MAPBLOCKSHIFT;
+    bbox[BOXLEFT]   = static_cast<fixed_t>(longbox[BOXLEFT] >> MAPBLOCKSHIFT);
+    bbox[BOXRIGHT]  = static_cast<fixed_t>(longbox[BOXRIGHT] >> MAPBLOCKSHIFT);
+    bbox[BOXBOTTOM] = static_cast<fixed_t>(longbox[BOXBOTTOM] >> MAPBLOCKSHIFT);
+    bbox[BOXTOP]    = static_cast<fixed_t>(longbox[BOXTOP] >> MAPBLOCKSHIFT);
 
     bbox[BOXLEFT]   = eclamp(bbox[BOXLEFT], 0, bmapwidth - 1);
     bbox[BOXRIGHT]  = eclamp(bbox[BOXRIGHT], 0, bmapwidth - 1);
@@ -404,10 +407,10 @@ template<typename T>
 inline static bool P_simpleBlockWalker(const fixed_t bbox[4], bool xfirst, void *data,
                                        bool (*func)(int x, int y, int groupid, void *data))
 {
-    int xl = (T(bbox[BOXLEFT]) - bmaporgx) >> MAPBLOCKSHIFT;
-    int xh = (T(bbox[BOXRIGHT]) - bmaporgx) >> MAPBLOCKSHIFT;
-    int yl = (T(bbox[BOXBOTTOM]) - bmaporgy) >> MAPBLOCKSHIFT;
-    int yh = (T(bbox[BOXTOP]) - bmaporgy) >> MAPBLOCKSHIFT;
+    int xl = static_cast<int>((T(bbox[BOXLEFT]) - bmaporgx) >> MAPBLOCKSHIFT);
+    int xh = static_cast<int>((T(bbox[BOXRIGHT]) - bmaporgx) >> MAPBLOCKSHIFT);
+    int yl = static_cast<int>((T(bbox[BOXBOTTOM]) - bmaporgy) >> MAPBLOCKSHIFT);
+    int yh = static_cast<int>((T(bbox[BOXTOP]) - bmaporgy) >> MAPBLOCKSHIFT);
 
     if(xl < 0)
         xl = 0;
@@ -510,10 +513,10 @@ bool P_TransPortalBlockWalker(const fixed_t bbox[4], int groupid, bool xfirst, v
         movedBBox[BOXTOP]    += link->y;
         // Set the blocks to be visited.
         // The delta needs to be held in an int64_t as it can overflow otherwise.
-        int xl = (int64_t(movedBBox[BOXLEFT]) - bmaporgx) >> MAPBLOCKSHIFT;
-        int xh = (int64_t(movedBBox[BOXRIGHT]) - bmaporgx) >> MAPBLOCKSHIFT;
-        int yl = (int64_t(movedBBox[BOXBOTTOM]) - bmaporgy) >> MAPBLOCKSHIFT;
-        int yh = (int64_t(movedBBox[BOXTOP]) - bmaporgy) >> MAPBLOCKSHIFT;
+        int xl = P_toBlockX(movedBBox[BOXLEFT]);
+        int xh = P_toBlockX(movedBBox[BOXRIGHT]);
+        int yl = P_toBlockY(movedBBox[BOXBOTTOM]);
+        int yh = P_toBlockY(movedBBox[BOXTOP]);
 
         if(xl < 0)
             xl = 0;
@@ -627,9 +630,9 @@ bool P_SectorTouchesThingVertically(const sector_t *sector, const Mobj *mobj)
 {
     if(!useportalgroups || full_demo_version < make_full_version(340, 48) || sector->groupid == mobj->groupid)
         return true;
-    fixed_t   topz = mobj->z + mobj->height;
+    fixed_t             topz = mobj->z + mobj->height;
     const linkoffset_t *link = P_GetLinkOffset(mobj->groupid, sector->groupid);
-    v2fixed_t mpos = { mobj->x + link->x, mobj->y + link->y };
+    v2fixed_t           mpos = { mobj->x + link->x, mobj->y + link->y };
     if(topz < sector->srf.floor.getZAt(mpos) || mobj->z > sector->srf.ceiling.getZAt(mpos))
         return false;
     if(sector->srf.floor.pflags & PS_PASSABLE && topz < P_PortalZ(sector->srf.floor, mpos))
@@ -650,10 +653,16 @@ bool P_SectorTouchesThingVertically(const sector_t *sector, const Mobj *mobj)
 // Returns the sector that's reached, or nullptr if group is not reached
 //
 sector_t *P_PointReachesGroupVertically(fixed_t cx, fixed_t cy, fixed_t cmidz, int cgroupid, int tgroupid,
-                                        sector_t *csector, fixed_t midzhint, surf_e *surf)
+                                        sector_t *csector, fixed_t midzhint, surf_e *surf, v2fixed_t *destpos)
 {
     if(cgroupid == tgroupid)
+    {
+        if(destpos)
+        {
+            *destpos = { cx, cy };
+        }
         return csector;
+    }
 
     static bool *groupVisit;
     if(!groupVisit)
@@ -698,6 +707,10 @@ sector_t *P_PointReachesGroupVertically(fixed_t cx, fixed_t cy, fixed_t cmidz, i
             {
                 if(surf)
                     *surf = surfs[i];
+                if(destpos)
+                {
+                    *destpos = { x, y };
+                }
                 return sector;
             }
             if(groupVisit[groupid])
@@ -708,10 +721,10 @@ sector_t *P_PointReachesGroupVertically(fixed_t cx, fixed_t cy, fixed_t cmidz, i
     return nullptr;
 }
 
-sector_t *P_ThingReachesGroupVertically(const Mobj *mo, int groupid, fixed_t midzhint)
+sector_t *P_ThingReachesGroupVertically(const Mobj *mo, int groupid, fixed_t midzhint, v2fixed_t *destpos)
 {
     return P_PointReachesGroupVertically(mo->x, mo->y, mo->z + mo->height / 2, //
-                                         mo->groupid, groupid, mo->subsector->sector, midzhint);
+                                         mo->groupid, groupid, mo->subsector->sector, midzhint, nullptr, destpos);
 }
 
 // EOF
