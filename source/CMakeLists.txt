@@ -1,5 +1,6 @@
 ## Copyright (c) 2010 Jamie Jones <jamie_jones_au@yahoo.com.au>
 ## Copyright (C) 2020 Max Waine
+## Copyright (C) 2026 Ioan Chera
 ##
 ## This software is free software; you can redistribute it and/or
 ## modify it under the terms of the GNU General Public License as published by
@@ -241,7 +242,6 @@ function(eternity_target_sources _TARGET)
       "${CMAKE_CURRENT_SOURCE_DIR}/doomstat.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/doomstat.h"
       "${CMAKE_CURRENT_SOURCE_DIR}/doomtype.h"
-      "${CMAKE_CURRENT_SOURCE_DIR}/dstrings.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/dstrings.h"
       SOURCE_GROUP "Source Files\\\\E_\\\\E_ Headers"
       "${CMAKE_CURRENT_SOURCE_DIR}/e_anim.h"
@@ -797,7 +797,6 @@ if(MSVC)
                        "/DYNAMICBASE:NO" "/SAFESEH:NO"
                        "$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>:/MAP:$(OutDir)$(TargetName).map>"
                        "$<$<CONFIG:Release>:/DEBUG>")
-
    if(NOT MSVC_VERSION LESS  "1914")
       target_compile_options(eternity PUBLIC "/std:c++20")
    endif()
@@ -805,12 +804,20 @@ elseif("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" AND NOT BUILD_FLATPAK)
    target_link_libraries(eternity stdc++fs pthread)
 endif()
 
+if(ENABLE_ADDRESS_SANITIZER)
+   target_compile_options(eternity PUBLIC -fsanitize=address)
+   target_link_options(eternity PUBLIC -fsanitize=address)
+endif()
+
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
    target_link_libraries(eternity version)
 endif()
 if(APPLE)
    eternity_set_xcode_attributes(eternity)
 endif()
+
+target_compile_definitions(eternity PUBLIC "EE_INSTALL_PREFIX=u8\"${CMAKE_INSTALL_PREFIX}\"")
 
 install(TARGETS eternity
         RUNTIME DESTINATION ${BIN_DIR}
@@ -820,7 +827,8 @@ install(TARGETS eternity
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/base
         DESTINATION ${SHARE_DIR}
         PATTERN "delete.me" EXCLUDE
-        PATTERN ".svn" EXCLUDE)
+        PATTERN ".svn" EXCLUDE
+        PATTERN "res" EXCLUDE)   # exclude the Eternity WAD source data
 
 ## EOF
 

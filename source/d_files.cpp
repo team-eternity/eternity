@@ -50,9 +50,9 @@ namespace fs = std::experimental::filesystem;
 #include "e_fonts.h"
 #include "e_weapons.h"
 #include "g_gfs.h"
+#include "hu_stuff.h"
 #include "i_system.h"
 #include "m_argv.h"
-#include "m_misc.h"
 #include "m_utils.h"
 #include "p_setup.h"
 #include "p_skin.h"
@@ -519,6 +519,7 @@ static void D_reInitWadfiles()
     C_InitBackdrop();       // update the console background
     R_Init();
     P_Init();
+    HU_Init();
     ST_Init();
 }
 
@@ -594,7 +595,7 @@ static int D_CheckBasePath(const qstring &qpath)
     str.rstrip('\\');
     str.rstrip('/');
 
-    path = fs::directory_entry(fs::u8path(str.constPtr()));
+    path = fs::directory_entry(fs::path(str.constPtr8()));
 
     if(path.exists()) // check for existence
     {
@@ -760,7 +761,7 @@ static int D_CheckUserPath(const qstring &qpath)
     str.rstrip('\\');
     str.rstrip('/');
 
-    path = fs::directory_entry(fs::u8path(str.constPtr()));
+    path = fs::directory_entry(fs::path(str.constPtr8()));
 
     if(path.exists()) // check for existence
     {
@@ -1116,7 +1117,7 @@ void D_EnumerateAutoloadDir()
         if((autoDir = D_CheckGamePathFile("autoload", true)))
         {
             autoload_dirname = autoDir;
-            autoloads        = fs::u8path(autoload_dirname.constPtr());
+            autoloads        = fs::path(autoload_dirname.constPtr8());
         }
     }
 }

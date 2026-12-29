@@ -97,7 +97,7 @@ extern int  usegamma;
 extern bool          flexTranInit;
 extern unsigned int  Col2RGB8[65][256];
 extern unsigned int *Col2RGB8_LessPrecision[65];
-extern byte          RGB32k[32][32][32];
+extern byte          RGB32k[32 * 32 * 32];
 
 // ----------------------------------------------------------------------------
 // Initalization

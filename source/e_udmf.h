@@ -27,6 +27,7 @@
 #ifndef E_UDMF_H_
 #define E_UDMF_H_
 
+#include <optional>
 #include "m_collection.h"
 #include "m_fixed.h"
 #include "m_qstr.h"
@@ -80,12 +81,19 @@ struct udmfattach_t
 //
 class UDMFSetupSettings : public ZoneObject
 {
+    struct planeeq_t
+    {
+        double a, b, c, d; // plane coefficients: ax + by + cz + d = 0
+    };
+
     struct sectorinfo_t
     {
         unsigned     flags;
         int          portalceiling;
         int          portalfloor;
         udmfattach_t attach;
+
+        Surfaces<planeeq_t> plane;
     };
 
     struct lineinfo_t
@@ -93,18 +101,26 @@ class UDMFSetupSettings : public ZoneObject
         int portal;
     };
 
-    sectorinfo_t *mSectorInitData;
-    lineinfo_t   *mLineInitData;
+    struct vertexinfo_t
+    {
+        std::optional<double> zfloor;
+        std::optional<double> zceiling;
+    };
+
+    sectorinfo_t *mSectorInitData = nullptr;
+    lineinfo_t   *mLineInitData   = nullptr;
+    vertexinfo_t *mVertexInitData = nullptr;
 
     void useSectorCount();
     void useLineCount();
+    void useVertexCount();
 
 public:
-    UDMFSetupSettings() : mSectorInitData(nullptr), mLineInitData(nullptr) {}
     ~UDMFSetupSettings()
     {
         efree(mSectorInitData);
         efree(mLineInitData);
+        efree(mVertexInitData);
     }
 
     //
@@ -137,6 +153,29 @@ public:
         portalceiling = 0;
         portalfloor   = 0;
     }
+    void setSectorPlane(int index, surf_e surf, double a, double b, double c, double d)
+    {
+        useSectorCount();
+        mSectorInitData[index].plane[surf].a = a;
+        mSectorInitData[index].plane[surf].b = b;
+        mSectorInitData[index].plane[surf].c = c;
+        mSectorInitData[index].plane[surf].d = d;
+    }
+    void getSectorPlane(int index, surf_e surf, double &a, double &b, double &c, double &d) const
+    {
+        if(!mSectorInitData)
+        {
+            a = 0;
+            b = 0;
+            c = 0;
+            d = 0;
+            return;
+        }
+        a = mSectorInitData[index].plane[surf].a;
+        b = mSectorInitData[index].plane[surf].b;
+        c = mSectorInitData[index].plane[surf].c;
+        d = mSectorInitData[index].plane[surf].d;
+    }
 
     void setLinePortal(int index, int portal)
     {
@@ -158,6 +197,27 @@ public:
         useSectorCount();
         return mSectorInitData[index].attach;
     }
+
+    void setVertexSlopeZ(int index, surf_e surf, fixed_t value)
+    {
+        useVertexCount();
+        if(surf == surf_floor)
+            mVertexInitData[index].zfloor = value;
+        else
+            mVertexInitData[index].zceiling = value;
+    }
+
+    const double *getVertexSlopeZ(int index, surf_e surf) const
+    {
+        if(!mVertexInitData)
+            return nullptr;
+        std::optional<double> vertexinfo_t::*field =
+            surf == surf_floor ? &vertexinfo_t::zfloor : &vertexinfo_t::zceiling;
+        return (mVertexInitData[index].*field).has_value() ? &(mVertexInitData[index].*field).value() : nullptr;
+    }
+
+    bool hasVertexData() const { return !!mVertexInitData; }
+    bool hasSectorData() const { return !!mSectorInitData; }
 };
 
 //==============================================================================
@@ -184,7 +244,7 @@ public:
         namespace_Eternity
     };
 
-    void loadVertices() const;
+    void loadVertices(UDMFSetupSettings &setupSettings) const;
     void loadSectors(UDMFSetupSettings &setupSettings) const;
     void loadSidedefs() const;
     bool loadLinedefs(UDMFSetupSettings &setupSettings);
@@ -321,101 +381,106 @@ private:
     {
         fixed_t x, y;
         bool    xset, yset;
+        double  zfloor, zceiling;
+        bool    zfloorset, zceilingset;
     };
 
     class USector : public ZoneObject
     {
     public:
-        int     heightfloor;
-        int     heightceiling;
-        fixed_t xpanningfloor;
-        fixed_t ypanningfloor;
-        fixed_t xpanningceiling;
-        fixed_t ypanningceiling;
-        double  xscalefloor;
-        double  yscalefloor;
-        double  xscaleceiling;
-        double  yscaleceiling;
-        double  rotationfloor;
-        double  rotationceiling;
+        int     heightfloor     = 0;
+        int     heightceiling   = 0;
+        fixed_t xpanningfloor   = 0;
+        fixed_t ypanningfloor   = 0;
+        fixed_t xpanningceiling = 0;
+        fixed_t ypanningceiling = 0;
+        double  xscalefloor     = 1.0;
+        double  yscalefloor     = 1.0;
+        double  xscaleceiling   = 1.0;
+        double  yscaleceiling   = 1.0;
+        double  rotationfloor   = 0.0;
+        double  rotationceiling = 0.0;
 
         // Brand new UDMF scroller properties
-        double  scroll_ceil_x;
-        double  scroll_ceil_y;
-        qstring scroll_ceil_type;
+        double  scroll_ceil_x    = 0.0;
+        double  scroll_ceil_y    = 0.0;
+        qstring scroll_ceil_type = qstring("none");
 
-        double  scroll_floor_x;
-        double  scroll_floor_y;
-        qstring scroll_floor_type;
+        double  scroll_floor_x    = 0.0;
+        double  scroll_floor_y    = 0.0;
+        qstring scroll_floor_type = qstring("none");
 
-        bool secret;
-        int  friction;
+        bool secret   = false;
+        int  friction = -1;
 
-        int     leakiness;
-        int     damageamount;
-        int     damageinterval;
-        bool    damage_endgodmode;
-        bool    damage_exitlevel;
-        bool    damageterraineffect;
-        qstring damagetype;
-        qstring floorterrain;
-        qstring ceilingterrain;
+        int     leakiness           = 0;
+        int     damageamount        = 0;
+        int     damageinterval      = 32;
+        bool    damage_endgodmode   = false;
+        bool    damage_exitlevel    = false;
+        bool    damageterraineffect = false;
+        qstring damagetype          = qstring("Unknown");
+        qstring floorterrain        = qstring("@flat");
+        qstring ceilingterrain      = qstring("@flat");
 
-        int  lightfloor;
-        int  lightceiling;
-        bool lightfloorabsolute;
-        bool lightceilingabsolute;
-        bool phasedlight;
-        bool lightsequence;
-        bool lightseqalt;
+        int  lightfloor           = 0;
+        int  lightceiling         = 0;
+        bool lightfloorabsolute   = false;
+        bool lightceilingabsolute = false;
+        bool phasedlight          = false;
+        bool lightsequence        = false;
+        bool lightseqalt          = false;
 
-        qstring colormaptop;
-        qstring colormapmid;
-        qstring colormapbottom;
+        qstring colormaptop    = qstring("@default");
+        qstring colormapmid    = qstring("@default");
+        qstring colormapbottom = qstring("@default");
 
         qstring texturefloor;
         qstring textureceiling;
-        int     lightlevel;
-        int     special;
-        int     identifier;
+        int     lightlevel = 160;
+        int     special    = 0;
+        int     identifier = 0;
 
-        int floorid, ceilingid;
-        int attachfloor, attachceiling;
+        int floorid = 0, ceilingid = 0;
+        int attachfloor = 0, attachceiling = 0;
 
         qstring soundsequence;
 
-        bool tfloorset, tceilset;
+        bool tfloorset = false, tceilset = false;
 
         // ED's portalflags.ceiling, and overlayalpha.ceiling
-        bool    portal_ceil_disabled;
-        bool    portal_ceil_norender;
-        bool    portal_ceil_nopass;
-        bool    portal_ceil_blocksound;
-        bool    portal_ceil_useglobaltex;
-        qstring portal_ceil_overlaytype; // OVERLAY and ADDITIVE consolidated into a single property
-        bool    portal_ceil_attached;
-        double  alphaceiling;
+        bool portal_ceil_disabled     = false;
+        bool portal_ceil_norender     = false;
+        bool portal_ceil_nopass       = false;
+        bool portal_ceil_blocksound   = false;
+        bool portal_ceil_useglobaltex = false;
+        // OVERLAY and ADDITIVE consolidated into a single property
+        qstring portal_ceil_overlaytype = qstring("none");
+        bool    portal_ceil_attached    = false;
+        double  alphaceiling            = 1.0;
 
         // ED's portalflags.floor, and overlayalpha.floor
-        bool    portal_floor_disabled;
-        bool    portal_floor_norender;
-        bool    portal_floor_nopass;
-        bool    portal_floor_blocksound;
-        bool    portal_floor_useglobaltex;
-        qstring portal_floor_overlaytype; // OVERLAY and ADDITIVE consolidated into a single property
-        bool    portal_floor_attached;
-        double  alphafloor;
+        bool portal_floor_disabled     = false;
+        bool portal_floor_norender     = false;
+        bool portal_floor_nopass       = false;
+        bool portal_floor_blocksound   = false;
+        bool portal_floor_useglobaltex = false;
+        // OVERLAY and ADDITIVE consolidated into a single property
+        qstring portal_floor_overlaytype = qstring("none");
+        bool    portal_floor_attached    = false;
+        double  alphafloor               = 1.0;
 
-        int portalceiling; // floor portal id
-        int portalfloor;   // floor portal id
+        int portalceiling = 0; // floor portal id
+        int portalfloor   = 0; // floor portal id
 
-        USector()
-            : xscalefloor(1.0), yscalefloor(1.0), xscaleceiling(1.0), yscaleceiling(1.0), scroll_ceil_type("none"),
-              scroll_floor_type("none"), friction(-1), damageinterval(32), damagetype("Unknown"), floorterrain("@flat"),
-              ceilingterrain("@flat"), colormaptop("@default"), colormapmid("@default"), colormapbottom("@default"),
-              lightlevel(160), portal_ceil_overlaytype("none"), alphaceiling(1.0), portal_floor_overlaytype("none"),
-              alphafloor(1.0)
-        {}
+        double ceilingplane_a = 0.0;
+        double ceilingplane_b = 0.0;
+        double ceilingplane_c = 0.0;
+        double ceilingplane_d = 0.0;
+        double floorplane_a   = 0.0;
+        double floorplane_b   = 0.0;
+        double floorplane_c   = 0.0;
+        double floorplane_d   = 0.0;
     };
 
     struct uthing_t

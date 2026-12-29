@@ -1384,7 +1384,7 @@ void P_UpdateSpecials()
     int     pic;
 
     // Downcount level timer, exit level if elapsed
-    if(levelTimeLimit && leveltime >= levelTimeLimit * 35 * 60)
+    if(levelTimeLimit && leveltime >= levelTimeLimit * TICRATE * 60)
         G_ExitLevel();
 
     // Check frag counters, if frag limit reached, exit level // Ty 03/18/98
@@ -1546,6 +1546,8 @@ void P_SpawnSpecials(UDMFSetupSettings &setupSettings)
 
     P_FindPolyobjectSectorCouples();
 
+    P_SpawnSectorPlaneEquationSlopes(setupSettings);
+
     for(int i = 0; i < numlines; i++)
     {
         line_t *line     = &lines[i];
@@ -1703,6 +1705,8 @@ void P_SpawnSpecials(UDMFSetupSettings &setupSettings)
         }
     }
 
+    P_SpawnVertexSlopes(setupSettings);
+
     // Also attach from setup settings
     P_attachSectors(setupSettings);
 
@@ -1846,8 +1850,7 @@ void FrictionThinker::Think()
     while(node)
     {
         // ioanch 20160115: portal aware
-        if(useportalgroups && full_demo_version >= make_full_version(340, 48) &&
-           !P_SectorTouchesThingVertically(sec, node->m_thing))
+        if(!P_SectorTouchesThingVertically(sec, node->m_thing) || node->flags & MSN_POLYLINE)
         {
             node = node->m_snext;
             continue;

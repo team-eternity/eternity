@@ -78,7 +78,8 @@ extern int    *blockmap;
 extern int     bmapwidth;
 extern int     bmapheight; // in mapblocks
 extern fixed_t bmaporgx;
-extern fixed_t bmaporgy;    // origin of block map
+extern fixed_t bmaporgy; // origin of block map
+extern double  bmaporgxDouble, bmaporgyDouble;
 extern Mobj  **blocklinks;  // for thing chains
 extern byte   *portalmap;   // haleyjd: for fast linked portal checks
 extern bool    skipblstart; // MaxW: Skip initial blocklist short

@@ -43,6 +43,20 @@ constexpr const char D_CDROM[]  = "CD-ROM Version: default.cfg from c:\\doomdata
 #define PRESSKEY "press a key."
 #define PRESSYN  "press y or n."
 constexpr const char QUITMSG[]   = "are you sure you want to\nquit this great game?";
+constexpr const char QUITMSG1[]  = "please don't leave, there's more\ndemons to toast!";
+constexpr const char QUITMSG2[]  = "let's beat it -- this is turning\ninto a bloodbath!";
+constexpr const char QUITMSG3[]  = "i wouldn't leave if i were you.\ndos is much worse.";
+constexpr const char QUITMSG4[]  = "you're trying to say you like dos\nbetter than me, right?";
+constexpr const char QUITMSG5[]  = "don't leave yet -- there's a\ndemon around that corner!";
+constexpr const char QUITMSG6[]  = "ya know, next time you come in here\ni'm gonna toast ya.";
+constexpr const char QUITMSG7[]  = "go ahead and leave. see if i care.";
+constexpr const char QUITMSG8[]  = "you want to quit?\nthen, thou hast lost an eighth!";
+constexpr const char QUITMSG9[]  = "don't go now, there's a \ndimensional shambler waiting\nat the dos prompt!";
+constexpr const char QUITMSG10[] = "get outta here and go back\nto your boring programs.";
+constexpr const char QUITMSG11[] = "if i were your boss, i'd \n deathmatch ya in a minute!";
+constexpr const char QUITMSG12[] = "look, bud. you leave now\nand you forfeit your body count!";
+constexpr const char QUITMSG13[] = "just leave. when you come\nback, i'll be waiting with a bat.";
+constexpr const char QUITMSG14[] = "you're lucky i don't smack\nyou for thinking about leaving.";
 constexpr const char LOADNET[]   = "you can't do load while in a net game!\n\n" PRESSKEY;
 constexpr const char QLOADNET[]  = "you can't quickload during a netgame!\n\n" PRESSKEY;
 constexpr const char QSAVESPOT[] = "you haven't picked a quicksave slot yet!\n\n" PRESSKEY;

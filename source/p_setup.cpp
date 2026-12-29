@@ -52,6 +52,7 @@
 #include "m_binary.h"
 #include "m_collection.h"
 #include "m_hash.h"
+#include "m_utils.h"
 #include "p_anim.h" // haleyjd: lightning
 #include "p_chase.h"
 #include "p_enemy.h"
@@ -182,6 +183,7 @@ int *blockmap; // was short -- killough
 int *blockmaplump; // was short -- killough
 
 fixed_t bmaporgx, bmaporgy; // origin of block map
+double  bmaporgxDouble, bmaporgyDouble;
 
 Mobj **blocklinks; // for thing chains
 
@@ -2596,6 +2598,9 @@ static void P_CreateBlockMap()
     bmapwidth  = ((maxx - minx) >> MAPBTOFRAC) + 1;
     bmapheight = ((maxy - miny) >> MAPBTOFRAC) + 1;
 
+    bmaporgxDouble = M_FixedToDouble(bmaporgx);
+    bmaporgyDouble = M_FixedToDouble(bmaporgy);
+
     // Compute blockmap, which is stored as a 2d array of variable-sized
     // lists.
     //
@@ -2872,6 +2877,9 @@ static void P_LoadBlockMap(int lump)
         bmapwidth  = blockmaplump[2];
         bmapheight = blockmaplump[3];
 
+        bmaporgxDouble = M_FixedToDouble(bmaporgx);
+        bmaporgyDouble = M_FixedToDouble(bmaporgy);
+
         // haleyjd 03/04/10: check for blockmap problems
         if(!(demo_compatibility || P_VerifyBlockMap(count)))
         {
@@ -2989,19 +2997,19 @@ static void P_GroupLines()
         sector->csoundorg = sector->soundorg;
 
         // adjust bounding box to map blocks
-        block                    = (sector->blockbox[BOXTOP] - bmaporgy + MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                    = P_toBlockY(sector->blockbox[BOXTOP] + MAXRADIUS);
         block                    = block >= bmapheight ? bmapheight - 1 : block;
         sector->blockbox[BOXTOP] = block;
 
-        block                       = (sector->blockbox[BOXBOTTOM] - bmaporgy - MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                       = P_toBlockY(sector->blockbox[BOXBOTTOM] - MAXRADIUS);
         block                       = block < 0 ? 0 : block;
         sector->blockbox[BOXBOTTOM] = block;
 
-        block                      = (sector->blockbox[BOXRIGHT] - bmaporgx + MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                      = P_toBlockX(sector->blockbox[BOXRIGHT] + MAXRADIUS);
         block                      = block >= bmapwidth ? bmapwidth - 1 : block;
         sector->blockbox[BOXRIGHT] = block;
 
-        block                     = (sector->blockbox[BOXLEFT] - bmaporgx - MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                     = P_toBlockX(sector->blockbox[BOXLEFT] - MAXRADIUS);
         block                     = block < 0 ? 0 : block;
         sector->blockbox[BOXLEFT] = block;
     }
@@ -3787,7 +3795,7 @@ void P_SetupLevel(WadDirectory *dir, const char *mapname, int playermask, skill_
         }
 
         // start UDMF loading
-        udmf.loadVertices();
+        udmf.loadVertices(setupSettings);
         udmf.loadSectors(setupSettings);
     }
     else
@@ -3996,6 +4004,9 @@ void P_SetupLevel(WadDirectory *dir, const char *mapname, int playermask, skill_
         acslumpnum = setupwad->checkNumForNameNSG(LevelInfo.acsScriptLump, lumpinfo_t::ns_acs);
 
     ACS_LoadLevelScript(dir, acslumpnum);
+
+    if(LevelInfo.crouchWarning)
+        doom_printf("Level requires crouching and may not work as intended.");
 }
 
 //

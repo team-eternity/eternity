@@ -435,7 +435,7 @@ BDListItem<weaponslot_t> *E_FirstInSlot(const weaponslot_t *dummyslot)
 {
     // This should NEVER happen
     if(dummyslot->links.bdNext->isDummy())
-        I_Error("E_FirstInSlot: No weapon is first in slot (report to Altazimuth)\n");
+        I_Error("E_FirstInSlot: No weapon is first in slot (did you forget 'clear' in 'weaponslot'?)\n");
 
     return dummyslot->links.bdNext;
 }
@@ -916,7 +916,8 @@ static void E_reallocWeapons(unsigned int numnewweapons)
     static int numweaponsalloc = 0;
 
     // only realloc when needed
-    if(!numweaponsalloc || (static_cast<unsigned>(NUMWEAPONTYPES) < numweaponsalloc + numnewweapons))
+    if(!numweaponsalloc ||
+       (static_cast<unsigned>(NUMWEAPONTYPES) + numnewweapons > static_cast<unsigned>(numweaponsalloc)))
     {
         int i;
 
@@ -1098,6 +1099,32 @@ static void E_resetWeaponPStack()
     weapon_pindex = 0;
 }
 
+static void E_insertSelectOrderNode(fixed_t sortorder, weaponinfo_t *wp, bool modify)
+{
+    if(modify && (wp->intflags & WIF_HASSORTORDER))
+        selectordertree->deleteNode(wp->sortorder, wp);
+
+    if(selectordertree == nullptr)
+        selectordertree = new SelectOrderTree(sortorder, wp);
+    else
+        selectordertree->insert(sortorder, wp);
+
+    wp->intflags |= WIF_HASSORTORDER;
+}
+
+static void E_insertWeaponSlotNode(int slotindex, fixed_t slotrank, weaponinfo_t *wp, bool modify)
+{
+    if(modify && (wp->intflags & WIF_INGLOBALSLOT))
+        weaponslots[wp->defaultslotindex]->deleteNode(wp->defaultslotrank, wp);
+
+    if(weaponslots[slotindex] == nullptr)
+        weaponslots[slotindex] = new WeaponSlotTree(slotrank, wp);
+    else
+        weaponslots[slotindex]->insert(slotrank, wp);
+
+    wp->intflags |= WIF_INGLOBALSLOT;
+}
+
 //
 // Copies one weaponinfo into another.
 //
@@ -1156,6 +1183,12 @@ static void E_copyWeapon(weapontype_t num, weapontype_t pnum)
     // MaxW: Inheriting weapons have no use for this flag, and I don't want
     // users to have to unset it when it shouldn't be set in the first place.
     this_wi->flags &= ~WPF_DISABLEAPS;
+
+    // Also make sure to inherit the slot properties
+    if(weaponinfo[pnum]->intflags & WIF_HASSORTORDER)
+        E_insertSelectOrderNode(this_wi->sortorder, this_wi, false);
+    if(weaponinfo[pnum]->intflags & WIF_INGLOBALSLOT)
+        E_insertWeaponSlotNode(this_wi->defaultslotindex, this_wi->defaultslotrank, this_wi, false);
 }
 
 struct weapontitleprops_t
@@ -1194,32 +1227,6 @@ static weapontype_t E_resolveParentWeapon(cfg_t *weaponsec, const weapontitlepro
         pnum = E_getWeaponNumForName(cfg_getstr(weaponsec, ITEM_WPN_INHERITS));
 
     return pnum;
-}
-
-static void E_insertSelectOrderNode(fixed_t sortorder, weaponinfo_t *wp, bool modify)
-{
-    if(modify && (wp->intflags & WIF_HASSORTORDER))
-        selectordertree->deleteNode(wp->sortorder, wp);
-
-    if(selectordertree == nullptr)
-        selectordertree = new SelectOrderTree(sortorder, wp);
-    else
-        selectordertree->insert(sortorder, wp);
-
-    wp->intflags |= WIF_HASSORTORDER;
-}
-
-static void E_insertWeaponSlotNode(int slotindex, fixed_t slotrank, weaponinfo_t *wp, bool modify)
-{
-    if(modify && (wp->intflags & WIF_INGLOBALSLOT))
-        weaponslots[wp->defaultslotindex]->deleteNode(wp->defaultslotrank, wp);
-
-    if(weaponslots[slotindex] == nullptr)
-        weaponslots[slotindex] = new WeaponSlotTree(slotrank, wp);
-    else
-        weaponslots[slotindex]->insert(slotrank, wp);
-
-    wp->intflags |= WIF_INGLOBALSLOT;
 }
 
 static void E_updateVanillaStatesByDehNum(weaponinfo_t &wp)
@@ -1322,7 +1329,7 @@ static void E_processWeapon(weapontype_t i, cfg_t *const weaponsec, cfg_t *pcfg,
         if((tempfloat = cfg_getfloat(weaponsec, ITEM_WPN_SELECTORDER)) >= 0)
         {
             const fixed_t tempfixed = M_DoubleToFixed(tempfloat);
-            E_insertSelectOrderNode(tempfixed, &wp, !def);
+            E_insertSelectOrderNode(tempfixed, &wp, !def || inherits);
             wp.sortorder = tempfixed;
         }
     }
@@ -1341,7 +1348,7 @@ static void E_processWeapon(weapontype_t i, cfg_t *const weaponsec, cfg_t *pcfg,
     if(cfg_size(weaponsec, ITEM_WPN_SLOTNUM) > 0)
     {
         tempint = cfg_getint(weaponsec, ITEM_WPN_SLOTNUM) - 1;
-        if(tempint < 0 || tempint > NUMWEAPONSLOTS)
+        if(tempint < 0 || tempint >= NUMWEAPONSLOTS)
         {
             E_EDFLoggedWarning(2, "E_processWeapon: invalid slotnumber in weaponinfo '%s'\n", wp.name);
         }
@@ -1359,7 +1366,7 @@ static void E_processWeapon(weapontype_t i, cfg_t *const weaponsec, cfg_t *pcfg,
             else
             {
                 fixed_t tempfixed = M_DoubleToFixed(tempfloat);
-                E_insertWeaponSlotNode(tempint, tempfixed, &wp, !def);
+                E_insertWeaponSlotNode(tempint, tempfixed, &wp, !def || inherits);
                 wp.defaultslotindex = tempint;
                 wp.defaultslotrank  = tempfixed;
             }

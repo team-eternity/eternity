@@ -1549,7 +1549,7 @@ static void AM_putWuDot(int x, int y, int color, int weight)
     fg    = fg2rgb[color];
     bg    = bg2rgb[*dest];
     fg    = (fg + bg) | 0x1f07c1f;
-    *dest = RGB32k[0][0][fg & (fg >> 15)];
+    *dest = RGB32k[fg & (fg >> 15)];
 }
 
 // Given 65536, we need 2048; 65536 / 2048 == 32 == 2^5
@@ -1692,39 +1692,39 @@ static void AM_drawMline(mline_t *ml, int color)
 //
 static void AM_drawGrid(int color)
 {
-    fixed_t x, y;
-    fixed_t start, end;
+    double  x, y;
+    double  start, end;
     mline_t ml;
 
     // Figure out start of vertical gridlines
-    start = M_DoubleToFixed(m_x);
-    if((start - bmaporgx) % (MAPBLOCKUNITS << FRACBITS))
-        start -= ((start - bmaporgx) % (MAPBLOCKUNITS << FRACBITS));
-    end = M_DoubleToFixed(m_x + m_w);
+    start = m_x;
+    if(fmod(start - bmaporgxDouble, MAPBLOCKUNITS))
+        start -= fmod(start - bmaporgxDouble, MAPBLOCKUNITS);
+    end = m_x + m_w;
 
     // draw vertical gridlines
     ml.a.y = m_y;
     ml.b.y = m_y + m_h;
-    for(x = start; x < end; x += (MAPBLOCKUNITS << FRACBITS))
+    for(x = start; x < end; x += MAPBLOCKUNITS)
     {
-        ml.a.x = M_FixedToDouble(x);
-        ml.b.x = M_FixedToDouble(x);
+        ml.a.x = x;
+        ml.b.x = x;
         AM_drawMline(&ml, color);
     }
 
     // Figure out start of horizontal gridlines
-    start = M_DoubleToFixed(m_y);
-    if((start - bmaporgy) % (MAPBLOCKUNITS << FRACBITS))
-        start -= ((start - bmaporgy) % (MAPBLOCKUNITS << FRACBITS));
-    end = M_DoubleToFixed(m_y + m_h);
+    start = m_y;
+    if(fmod(start - bmaporgyDouble, MAPBLOCKUNITS))
+        start -= fmod(start - bmaporgyDouble, MAPBLOCKUNITS);
+    end = m_y + m_h;
 
     // draw horizontal gridlines
     ml.a.x = m_x;
     ml.b.x = m_x + m_w;
-    for(y = start; y < end; y += (MAPBLOCKUNITS << FRACBITS))
+    for(y = start; y < end; y += MAPBLOCKUNITS)
     {
-        ml.a.y = M_FixedToDouble(y);
-        ml.b.y = M_FixedToDouble(y);
+        ml.a.y = y;
+        ml.b.y = y;
         AM_drawMline(&ml, color);
     }
 }
@@ -2382,6 +2382,8 @@ static void AM_drawThings(int colors, int colorrange)
             if(const e_pickupfx_t *effect = P_GetPickUpEffect(t))
                 for(int i = 0; i < effect->numEffects; ++i)
                 {
+                    if(!effect->effects[i])
+                        continue;
                     int lockID = effect->effects[i]->getInt("_lockDefID", -1);
                     int color  = E_GetLockDefColor(lockID, true);
                     if(color)
