@@ -1008,6 +1008,7 @@ static int getDefaultIntPlaceholder(const variable_t *var)
     {
         extern int fov;
         extern int turbo_scale;
+        extern int version;
         // Here we select some variables with preset values
         switch(var->type)
         {
@@ -1020,6 +1021,8 @@ static int getDefaultIntPlaceholder(const variable_t *var)
                 return (1);
             else if(var->variable == &turbo_scale)
                 return (100);
+            else if(var->variable == &version)
+                return 407;
             else
                 return (0);
         case vt_float:
