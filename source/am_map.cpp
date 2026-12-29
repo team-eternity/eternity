@@ -1147,29 +1147,49 @@ void MobjLookupCheat::showNext(type_e type)
         break;
     }
 
-    const Thinker *start_th;
-    Thinker       *th;
+    const bool useEnemyList = (type != items);
+    Thinker   *cap          = useEnemyList ? &thinkerclasscap[th_enemies] : &thinkercap;
+    auto       nextThinker  = [useEnemyList](Thinker *thinker) {
+        return useEnemyList ? thinker->cnext : thinker->next;
+    };
 
-    if(current)
-        start_th = th = static_cast<Thinker *>(current);
-    else
-        start_th = th = &thinkercap;
+    if(current && current->isRemoved())
+        P_ClearTarget(current);
 
-    th = th->next;
-
-    while(th != start_th)
+    Thinker *start_th = cap;
+    if(current && !useEnemyList)
+        start_th = current;
+    else if(current)
     {
+        // The previous target may be an item or may have moved to another thinker class.
+        for(Thinker *itr = cap->cnext; itr != cap; itr = itr->cnext)
+        {
+            if(itr == current)
+            {
+                start_th = itr;
+                break;
+            }
+        }
+    }
+
+    Thinker *th = start_th;
+    do
+    {
+        th = nextThinker(th);
+        if(th == cap)
+            continue;
+
         Mobj *mo = thinker_cast<Mobj *>(th);
 
-        if(mo && (!mustBeAlive || mo->health > 0) && mo->flags & flags)
+        if(mo && (!mustBeAlive || mo->health > 0) && (mo->flags & flags) &&
+           (type != items || (mo->flags & MF_SPECIAL)))
         {
             AM_moveCenterToPoint(AM_getMapCoords(*mo));
             P_SetTarget(&current, mo);
             break;
         }
-
-        th = th->next;
     }
+    while(th != start_th);
 }
 
 void SecretSectorLookupCheat::showNext()
