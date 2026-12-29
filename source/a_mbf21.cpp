@@ -37,6 +37,7 @@
 #include "e_args.h"
 #include "e_inventory.h"
 #include "e_player.h"
+#include "m_compare.h"
 #include "m_vector.h"
 #include "p_enemy.h"
 #include "p_inter.h"
@@ -127,6 +128,9 @@ void A_SpawnObject(actionargs_t *actionargs)
 
     // [XA] don't bother with the dont-inherit-friendliness hack
     // that exists in A_Spawn, 'cause WTF is that about anyway?
+
+    if(demo_version >= 406)
+        P_IncrementCountKill(*mo);
 }
 
 //
@@ -253,7 +257,7 @@ void A_MonsterMeleeAttack(actionargs_t *actionargs)
         return;
 
     damagebase = E_ArgAsInt(args, 0, 3);
-    damagemod  = E_ArgAsInt(args, 1, 8);
+    damagemod  = eclamp(E_ArgAsInt(args, 1, 8), 1, 256);
     hitsound   = E_ArgAsSound(args, 2);
     range      = E_ArgAsFixed(args, 3, actor->info->meleerange);
 
@@ -739,7 +743,7 @@ void A_WeaponBulletAttack(actionargs_t *actionargs)
     vspread    = E_ArgAsFixed(args, 1, 0);
     numbullets = E_ArgAsInt(args, 2, 1);
     damagebase = E_ArgAsInt(args, 3, 5);
-    damagemod  = E_ArgAsInt(args, 4, 3);
+    damagemod  = eclamp(E_ArgAsInt(args, 4, 3), 1, 256);
 
     P_BulletSlope(actor);
 
@@ -778,7 +782,7 @@ void A_WeaponMeleeAttack(actionargs_t *actionargs)
         return;
 
     damagebase = E_ArgAsInt(args, 0, 2);
-    damagedice = E_ArgAsInt(args, 1, 10);
+    damagedice = eclamp(E_ArgAsInt(args, 1, 10), 1, 256);
     zerkfactor = E_ArgAsFixed(args, 2, FRACUNIT);
     hitsound   = E_ArgAsSound(args, 3);
     range      = E_ArgAsFixed(args, 4, 0);

@@ -220,7 +220,7 @@ void V_drawPatchColumnTL(const cb_patch_column_t &patchcol)
             fg    = patchcol.fg2rgb[source[frac >> FRACBITS]];
             bg    = patchcol.bg2rgb[*dest];
             fg    = (fg + bg) | 0x1f07c1f;
-            *dest = RGB32k[0][0][fg & (fg >> 15)];
+            *dest = RGB32k[fg & (fg >> 15)];
         };
 
         while((count -= 2) >= 0)
@@ -248,11 +248,11 @@ void V_drawPatchColumnTL(const cb_patch_column_t &patchcol)
 //
 void V_drawPatchColumnTRTL(const cb_patch_column_t &patchcol)
 {
-    int          count;
-    byte        *dest; // killough
-    fixed_t      frac; // killough
-    fixed_t      fracstep;
-    unsigned int fg, bg;
+    int     count;
+    byte   *dest; // killough
+    fixed_t frac; // killough
+    fixed_t fracstep;
+    //    unsigned int fg, bg;
 
     if((count = patchcol.y2 - patchcol.y1 + 1) <= 0)
         return; // Zero length, column does not exceed a pixel.
@@ -279,7 +279,7 @@ void V_drawPatchColumnTRTL(const cb_patch_column_t &patchcol)
             fg    = patchcol.fg2rgb[patchcol.translation[source[frac >> FRACBITS]]];
             bg    = patchcol.bg2rgb[*dest];
             fg    = (fg + bg) | 0x1f07c1f;
-            *dest = RGB32k[0][0][fg & (fg >> 15)];
+            *dest = RGB32k[fg & (fg >> 15)];
         };
 
         while((count -= 2) >= 0)
@@ -306,11 +306,11 @@ void V_drawPatchColumnTRTL(const cb_patch_column_t &patchcol)
 //
 void V_drawPatchColumnAdd(const cb_patch_column_t &patchcol)
 {
-    int          count;
-    byte        *dest; // killough
-    fixed_t      frac; // killough
-    fixed_t      fracstep;
-    unsigned int a, b;
+    int     count;
+    byte   *dest; // killough
+    fixed_t frac; // killough
+    fixed_t fracstep;
+    //    unsigned int a, b;
 
     if((count = patchcol.y2 - patchcol.y1 + 1) <= 0)
         return; // Zero length, column does not exceed a pixel.
@@ -342,7 +342,7 @@ void V_drawPatchColumnAdd(const cb_patch_column_t &patchcol)
             a     &= 0x3fffffff;
             b      = b - (b >> 5);
             a     |= b;
-            *dest  = RGB32k[0][0][a & (a >> 15)];
+            *dest  = RGB32k[a & (a >> 15)];
         };
 
         while((count -= 2) >= 0)
@@ -370,11 +370,11 @@ void V_drawPatchColumnAdd(const cb_patch_column_t &patchcol)
 //
 void V_drawPatchColumnAddTR(const cb_patch_column_t &patchcol)
 {
-    int          count;
-    byte        *dest; // killough
-    fixed_t      frac; // killough
-    fixed_t      fracstep;
-    unsigned int a, b;
+    int     count;
+    byte   *dest; // killough
+    fixed_t frac; // killough
+    fixed_t fracstep;
+    //    unsigned int a, b;
 
     if((count = patchcol.y2 - patchcol.y1 + 1) <= 0)
         return; // Zero length, column does not exceed a pixel.
@@ -406,7 +406,7 @@ void V_drawPatchColumnAddTR(const cb_patch_column_t &patchcol)
             a     &= 0x3fffffff;
             b      = b - (b >> 5);
             a     |= b;
-            *dest  = RGB32k[0][0][a & (a >> 15)];
+            *dest  = RGB32k[a & (a >> 15)];
         };
 
         while((count -= 2) >= 0)
@@ -861,7 +861,7 @@ inline static void PUTLONG(byte *&r, const uint32_t v)
 // Converts a linear graphic to a patch with transparency.
 // Mostly straight from psxwadgen, which is mostly straight from SLADE.
 //
-patch_t *V_LinearToTransPatch(const byte *linear, int width, int height, size_t *memsize, int color_key, int tag,
+patch_t *V_LinearToTransPatch(const byte *linear, int width, int height, size_t *memsize, bool *pixelMaskTable, int tag,
                               void **user)
 {
     Collection<VPatchColumn> columns;
@@ -904,8 +904,7 @@ patch_t *V_LinearToTransPatch(const byte *linear, int width, int height, size_t 
             }
 
             // If the current pixel is not transparent, add it to the current post
-            // FIXME: Make this check mask-based (check mask[offset] > 0)
-            if(linear[offset] != color_key)
+            if(!pixelMaskTable || pixelMaskTable[linear[offset]] == false)
             {
                 // If we're not currently building a post, begin one and set its offset
                 if(!ispost)

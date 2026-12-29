@@ -87,7 +87,7 @@ protected:
             toinsert->object     = object;
             toinsert->next       = listroot->next;
             listroot->next       = toinsert;
-            return toinsert;
+            return listroot; // return the node containing our element, may be different
         }
 
         for(curr = listroot; curr->next != nullptr && curr != toinsert; curr = curr->next)
@@ -197,10 +197,17 @@ int          *E_GetIndexedWepCtrForPlayer(const player_t *player, int index);
 
 bool E_WeaponIsCurrentDEHNum(const player_t *player, const int dehnum);
 
+enum class WeaponFilter
+{
+    any,
+    usable,
+};
+
 bool E_PlayerOwnsWeapon(const player_t &player, const weaponinfo_t *weapon);
 bool E_PlayerOwnsWeaponForDEHNum(const player_t &player, const int dehnum);
 bool E_PlayerOwnsWeaponInSlot(const player_t &player, const int slot);
 int  E_NumWeaponsInSlotPlayerOwns(const player_t &player, const int slot);
+bool E_PlayerHasAnyWeapons(const player_t &player, WeaponFilter filter);
 
 state_t *E_GetStateForWeaponInfo(const weaponinfo_t *wi, const char *label);
 

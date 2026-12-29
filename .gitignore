@@ -17,6 +17,7 @@
 \#*\#
 
 build*/
+.cache/
 *.kdev4
 SDL2.framework
 SDL2_mixer.framework
@@ -74,3 +75,4 @@ user/shots/*.pcx
 user/shots/*.png
 user/shots/*.tga
 macosx/EternityEngine.xcodeproj/xcshareddata/xcschemes
+out/

@@ -26,6 +26,13 @@
 
 #include "d_keywds.h"
 #include "doomtype.h"
+#include <variant>
+
+template<typename T, typename... Types>
+inline static bool equals(const std::variant<Types...> &variant, const T &operand)
+{
+    return std::holds_alternative<T>(variant) && std::get<T>(variant) == operand;
+}
 
 // File IO utilities
 
@@ -69,6 +76,29 @@ inline static int M_PositiveModPositiveRight(int op1, int op2)
 
 bool M_IsExMy(const char *name, int *episode, int *map);
 bool M_IsMAPxy(const char *name, int *map);
+
+// Type safe reinterpreting for file systems
+inline static const char8_t *u8char(const char *text)
+{
+    return reinterpret_cast<const char8_t *>(text);
+}
+
+// Convert operands to unsigned so that wrapping around is well defined. Cast result back to
+// signed
+inline static constexpr int32_t wrapSub(int32_t a, int32_t b)
+{
+    return static_cast<int32_t>(static_cast<uint32_t>(a) - b);
+}
+
+inline static constexpr int32_t wrapAdd(int32_t a, int32_t b)
+{
+    return static_cast<int32_t>(static_cast<uint32_t>(a) + b);
+}
+
+inline static constexpr int32_t wrapMul(int32_t a, int32_t b)
+{
+    return static_cast<int32_t>(static_cast<uint32_t>(a) * b);
+}
 
 #endif
 

@@ -68,6 +68,7 @@
 #include "e_lib.h"
 #include "e_args.h"
 #include "e_player.h"
+#include "v_misc.h"
 
 // The following array holds the recoil values         // phares
 // haleyjd 08/18/08: recoil moved into weaponinfo
@@ -81,9 +82,34 @@
 //
 void P_SetPspritePtr(const player_t &player, pspdef_t *psp, statenum_t stnum)
 {
+    static int recursionValue;
+    class ScopedStackIncrement
+    {
+    public:
+        ScopedStackIncrement() { ++recursionValue; }
+        ~ScopedStackIncrement() { --recursionValue; }
+
+        int get() const { return recursionValue; }
+
+    } recursion;
+
+    if(recursion.get() >= 2500) // NOTE: this may need to be reduced
+    {
+        doom_printf(FC_ERROR "Warning: Weapon State Recursion Suspected");
+        return;
+    }
+    int iteration = 0;
     // haleyjd 06/22/13: rewrote again to use actionargs structure
     do
     {
+        // Do not use the seenstates mechanism from Mobj, because that's too sensitive.
+        // Do not use realtime, because we need to be deterministic.
+        ++iteration;
+        if(iteration > 100000)
+        {
+            doom_printf(FC_ERROR "Warning: Weapon State Runaway Loop Suspected");
+            return;
+        }
         state_t *state;
 
         if(!stnum)
@@ -250,13 +276,16 @@ static weaponslot_t *P_findFirstNonNullWeaponSlot(const player_t &player)
 }
 
 //
-// P_NextWeapon
-//
 // haleyjd 05/31/14: Rewritten to use next and previous in cycle pointers
 // in weaponinfo_t, for friendliness with future dynamic weapons system.
 //
-int P_NextWeapon(const player_t &player, uint8_t *slotindex)
+int P_CycleWeapon(const player_t &player, CycleDir dir, uint8_t *slotindex)
 {
+    // If player has no weapons or only dummy weapon, no need to search
+    // Also avoids infinite loop in case player has only dummy weapon
+    if(!E_PlayerHasAnyWeapons(player, WeaponFilter::any))
+        return demo_version >= 401 ? -1 : wp_nochange;
+
     const weaponinfo_t             *currentweapon = player.readyweapon;
     const weaponinfo_t             *newweapon     = player.readyweapon;
     const weaponslot_t             *newweaponslot = player.readyweaponslot;
@@ -266,20 +295,36 @@ int P_NextWeapon(const player_t &player, uint8_t *slotindex)
         newweaponslot = P_findFirstNonNullWeaponSlot(player);
     newweaponlink = &newweaponslot->links;
 
+    // Check ahead: does the player have any weapon with ammo (or permanently usable, like the fist)?
+    // If not, we can allow any owned weapon.
+    // It needs to avoid infinite loop if only weapons without ammo are owned.
+    bool hasWeaponWithAmmo = E_PlayerHasAnyWeapons(player, WeaponFilter::usable);
+
     bool ownsweapon, canfireweapon, sameweapon, sameweaponslot;
+
+    // NOTE: node direction intentionally looks opposite to CycleDir
+    const auto connection =
+        dir == CycleDir::next ? &BDListItem<weaponslot_t>::bdPrev : &BDListItem<weaponslot_t>::bdNext;
+    const auto endInSlot = dir == CycleDir::next ? E_LastInSlot : E_FirstInSlot;
     do
     {
-        newweaponlink = newweaponlink->bdPrev;
+        newweaponlink = newweaponlink->*connection;
         newweapon     = newweaponlink->bdObject->weapon;
         if(newweaponlink->isDummy())
         {
-            const int slotindex = newweaponlink->bdObject->slotindex;
-            bool      firsttime = true;
-            for(int i = (slotindex + 1) % NUMWEAPONSLOTS; i != slotindex + 1 || firsttime; i = (i + 1) % NUMWEAPONSLOTS)
+            const int slotindex  = newweaponlink->bdObject->slotindex;
+            bool      firsttime  = true;
+            const int startpoint = dir == CycleDir::next ? (slotindex + 1) % NUMWEAPONSLOTS :
+                                   slotindex == 0        ? NUMWEAPONSLOTS - 1 :
+                                                           slotindex - 1;
+            const int endpoint   = dir == CycleDir::next ? slotindex + 1 : slotindex - 1;
+            auto      step       = dir == CycleDir::next ? [](int i) { return (i + 1) % NUMWEAPONSLOTS; } :
+                                                           [](int i) { return i == 0 ? NUMWEAPONSLOTS - 1 : i - 1; };
+            for(int i = startpoint; i != endpoint || firsttime; i = step(i))
             {
                 if(player.pclass->weaponslots[i] != nullptr)
                 {
-                    newweaponlink = E_LastInSlot(player.pclass->weaponslots[i]);
+                    newweaponlink = endInSlot(player.pclass->weaponslots[i]);
                     newweapon     = newweaponlink->bdObject->weapon;
                     break;
                 }
@@ -287,8 +332,9 @@ int P_NextWeapon(const player_t &player, uint8_t *slotindex)
             }
         }
 
+        // if no weapon with ammo, allow any owned weapon
+        canfireweapon  = P_WeaponHasAmmo(player, newweapon) || !hasWeaponWithAmmo;
         ownsweapon     = E_PlayerOwnsWeapon(player, newweapon);
-        canfireweapon  = P_WeaponHasAmmo(player, newweapon);
         sameweapon     = newweapon->id == currentweapon->id;
         sameweaponslot = &newweaponslot->links == newweaponlink;
     }
@@ -296,70 +342,25 @@ int P_NextWeapon(const player_t &player, uint8_t *slotindex)
 
     if(demo_version >= 401)
     {
-        if(newweapon != currentweapon)
+        if(dir == CycleDir::next)
         {
-            *slotindex = newweaponlink->bdObject->slotindex;
-            return newweapon->id;
+            if(newweapon != currentweapon)
+            {
+                *slotindex = newweaponlink->bdObject->slotindex;
+                return newweapon->id;
+            }
+            else
+            {
+                *slotindex = -1;
+                return -1;
+            }
         }
         else
         {
-            *slotindex = -1;
-            return -1;
+            if(slotindex != nullptr)
+                *slotindex = newweaponlink->bdObject->slotindex;
+            return newweapon != currentweapon ? newweapon->id : -1;
         }
-    }
-    else
-        return newweapon != currentweapon ? newweapon->dehnum : wp_nochange;
-}
-
-//
-// P_PrevWeapon
-//
-// haleyjd 03/06/09: Like the above.
-//
-int P_PrevWeapon(const player_t &player, uint8_t *slotindex)
-{
-    const weaponinfo_t             *currentweapon = player.readyweapon;
-    const weaponinfo_t             *newweapon     = player.readyweapon;
-    const weaponslot_t             *newweaponslot = player.readyweaponslot;
-    const BDListItem<weaponslot_t> *newweaponlink;
-
-    if(newweaponslot == nullptr)
-        newweaponslot = P_findFirstNonNullWeaponSlot(player);
-    newweaponlink = &newweaponslot->links;
-
-    bool ownsweapon, canfireweapon, sameweapon, sameweaponslot;
-    do
-    {
-        newweaponlink = newweaponlink->bdNext;
-        newweapon     = newweaponlink->bdObject->weapon;
-        if(newweaponlink->isDummy())
-        {
-            const int slotindex = newweaponlink->bdObject->slotindex;
-            bool      firsttime = true;
-            for(int i = slotindex == 0 ? NUMWEAPONSLOTS - 1 : slotindex - 1; i != slotindex - 1 || firsttime;
-                i     = i == 0 ? NUMWEAPONSLOTS - 1 : i - 1)
-            {
-                if(player.pclass->weaponslots[i] != nullptr)
-                {
-                    newweaponlink = E_FirstInSlot(player.pclass->weaponslots[i]);
-                    newweapon     = newweaponlink->bdObject->weapon;
-                    break;
-                }
-            }
-        }
-
-        ownsweapon     = E_PlayerOwnsWeapon(player, newweapon);
-        canfireweapon  = P_WeaponHasAmmo(player, newweapon);
-        sameweapon     = newweapon->id == currentweapon->id;
-        sameweaponslot = &newweaponslot->links == newweaponlink;
-    }
-    while(((!ownsweapon || !canfireweapon) && !sameweapon) || (sameweapon && !sameweaponslot));
-
-    if(demo_version >= 401)
-    {
-        if(slotindex != nullptr)
-            *slotindex = newweaponlink->bdObject->slotindex;
-        return newweapon != currentweapon ? newweapon->id : -1;
     }
     else
         return newweapon != currentweapon ? newweapon->dehnum : wp_nochange;
@@ -848,6 +849,7 @@ void A_WeaponReady(actionargs_t *actionargs)
     static const unsigned WRF_NOBOB  = 1;
     static dehflags_t     flaglist[] = {
         { "WRF_NOBOB", WRF_NOBOB },
+        { nullptr,     0         },
     };
     static dehflagset_t flagset = { flaglist, 0 };
 
@@ -863,7 +865,8 @@ void A_WeaponReady(actionargs_t *actionargs)
     if(!player->pendingweapon && !E_PlayerOwnsWeapon(*player, player->readyweapon) &&
        player->readyweapon->id != UnknownWeaponInfo)
     {
-        player->pendingweapon     = E_FindBestWeapon(*player);
+        if(!(player->pendingweapon = E_FindBestWeapon(*player)))
+            player->pendingweapon = E_WeaponForID(UnknownWeaponInfo);
         player->pendingweaponslot = E_FindFirstWeaponSlot(*player, player->pendingweapon);
     }
 
@@ -1425,9 +1428,21 @@ void A_FireCustomBullets(actionargs_t *actionargs)
             const angle_t pitch = static_cast<angle_t>(
                 (static_cast<int64_t>(P_SubRandomEx(pr_custommisfire, ANG_VALS)) * vertical) / (ANG_VALS * 2));
             // convert pitch to the same "unit" as slope, then add it on
-            slope += finetangent[(ANG90 - pitch) >> ANGLETOFINESHIFT];
+            const unsigned fineangle = (ANG90 - pitch) >> ANGLETOFINESHIFT;
+            if(fineangle < earrlen(finetangent))
+            {
+                slope += finetangent[fineangle];
 
-            P_LineAttack(mo, angle, MISSILERANGE, slope, dmg, pufftype);
+                P_LineAttack(mo, angle, MISSILERANGE, slope, dmg, pufftype);
+            }
+            else
+            {
+                // Shoot backwards if pitch is so wide!
+                // 4096 - 8191 the other side
+                slope -= finetangent[fineangle - earrlen(finetangent)];
+
+                P_LineAttack(mo, angle + ANG180, MISSILERANGE, slope, dmg, pufftype);
+            }
         }
         else if(accurate <= CBA_NEVER || accurate == CBA_MONSTER)
         {
@@ -1563,7 +1578,7 @@ void A_CustomPlayerMelee(actionargs_t *actionargs)
     berzerkmul           = E_ArgAsInt(args, 2, 0);
     deftype              = E_ArgAsKwd(args, 3, &cpmkwds, 0);
     sfx                  = E_ArgAsSound(args, 4);
-    range                = E_ArgAsFixed(args, 5, MELEERANGE);
+    range                = E_ArgAsFixed(args, 5, P_GetMeleeRange(*mo));
     const char *pufftype = E_ArgAsString(args, 6, nullptr);
 
     // adjust parameters
@@ -1725,14 +1740,27 @@ void A_PlayerThunk(actionargs_t *actionargs)
     if(useammo)
         P_SubtractAmmo(*player, -1);
 
-    actionargs_t thunkargs;
-    thunkargs.actiontype = actionargs_t::WEAPONFRAME;
-    thunkargs.actor      = mo;
-    thunkargs.args       = ESAFEARGS(mo);
-    thunkargs.pspr       = actionargs->pspr;
+    actionargs_t thunkargs = {};
+    thunkargs.actiontype   = actionargs_t::WEAPONFRAME;
+    thunkargs.actor        = mo;
+    thunkargs.args         = ESAFEARGS(mo);
+    thunkargs.pspr         = actionargs->pspr;
+
+    // NOTE: we need to clear arg eval caches for thunking, because e.g. E_ArgAsStateNum and E_ArgAsStateNumNI may cache
+    // different conflicting values, and crashing or misbehavior is possible.
+    arglist_t backupArgs = {};
+    if(thunkargs.args)
+    {
+        memcpy(&backupArgs, thunkargs.args, sizeof(backupArgs));
+        for(int i = 0; i < EMAXARGS; ++i)
+            thunkargs.args->values[i].type = EVALTYPE_NONE;
+    }
 
     // execute the codepointer
     deh_bexptrs[cptrnum].cptr(&thunkargs);
+
+    if(thunkargs.args)
+        memcpy(thunkargs.args, &backupArgs, sizeof(backupArgs));
 
     // remove MIF_NOFACE
     mo->intflags &= ~MIF_NOFACE;

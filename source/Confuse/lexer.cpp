@@ -1,7 +1,9 @@
 /* Configuration file parser -*- tab-width: 4; -*-
  *
  * Copyright (c) 2002, Martin Hedenfalk <mhe@home.se>
- * Modifications for Eternity Copyright (c) 2003 James Haley
+ * Modifications for Eternity:
+ *   Copyright (c) 2003 James Haley
+ *   Copyright (c) 2026 Ioan Chera
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -639,6 +641,14 @@ int mylex(cfg_t *cfg)
     ls.cfg        = cfg;
 
 include:
+    // It's possible we reach EOF prematurely when reading from a deeper level, so error
+    // out when detected.
+    if(!lexbuffer || !bufferpos)
+    {
+        lexer_error(cfg, "premature end of file");
+        return 0;
+    }
+
     while((ls.c = *bufferpos++))
     {
         if(ls.c != '\r') // keep reading on \r's
@@ -679,6 +689,14 @@ include:
         else
         {
             // done with an include file
+
+            // Not allowed to leave an include-file mid-section, due to complications
+            if(is_set(CFGF_ALLOCATED, cfg->flags))
+            {
+                lexer_error(cfg, "Unterminated section in included file");
+                return 0;
+            }
+
             efree(cfg->filename);
             lexer_free_buffer();
             lexbuffer      = include_stack[include_stack_ptr].buffer;
@@ -742,7 +760,7 @@ int cfg_lexer_include(cfg_t *cfg, char *buffer, const char *filename, int lumpnu
     include_stack[include_stack_ptr].dialect  = currentDialect;
     include_stack_ptr++;
 
-    cfg->filename = cfg_tilde_expand(filename);
+    cfg->filename = estrdup(filename);
     cfg->line     = 1;
     cfg->lumpnum  = lumpnum;
 

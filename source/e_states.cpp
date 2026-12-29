@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -372,7 +372,7 @@ void E_ReallocStates(int numnewstates)
     static int numstatesalloc = 0;
 
     // only realloc when needed
-    if(!numstatesalloc || (NUMSTATES < numstatesalloc + numnewstates))
+    if(!numstatesalloc || (NUMSTATES + numnewstates > numstatesalloc))
     {
         int i;
 
@@ -657,7 +657,7 @@ enum prefixkwd_e
 };
 
 static const char *misc_prefixes[NUM_MISC_PREFIXES] = {
-    "frame", "thing", "sound", "flags", "flags2", "flags3", "flags4", "bexptr", "string",
+    "frame", "thing", "sound", "flags", "flags2", "flags3", "flags4", "flags5", "bexptr", "string",
 };
 
 static void E_AssignMiscThing(int *target, int thingnum)
@@ -1057,16 +1057,6 @@ static char *E_CmpTokenizer(const char *text, int *index, qstring *token)
     return token->getBuffer();
 }
 
-// macros for E_ProcessCmpState:
-
-// NEXTTOKEN: calls E_CmpTokenizer to get the next token
-
-#define NEXTTOKEN() curtoken = E_CmpTokenizer(value, &tok_index, &buffer)
-
-// DEFAULTS: tests if the string value is either null or equal to "*"
-
-#define DEFAULTS(value)  (!(value) || (value)[0] == '*')
-
 //
 // Code to process a compressed state definition. Compressed state
 // definitions are just a string with each frame field in a set order,
@@ -1102,6 +1092,15 @@ static void E_ProcessCmpState(const char *value, int i)
     early_args_end   = false;
 
     // process sprite
+
+    // NEXTTOKEN: calls E_CmpTokenizer to get the next token
+    auto NEXTTOKEN = [&buffer, &curtoken, &tok_index, value]() {
+        curtoken = E_CmpTokenizer(value, &tok_index, &buffer);
+    };
+
+    // DEFAULTS: tests if the string value is either null or equal to "*"
+    auto DEFAULTS = [](const char *value) { return (!value || value[0] == '*'); };
+
     NEXTTOKEN();
     if(DEFAULTS(curtoken))
         states[i]->sprite = blankSpriteNum;
@@ -1161,6 +1160,8 @@ static void E_ProcessCmpState(const char *value, int i)
 
             if(!DEFAULTS(curtoken))
                 E_AddArgToList(states[i]->args, E_GetArgument(curtoken));
+            else if(!curtoken) // end of string
+                break;
         }
     }
 
@@ -1216,9 +1217,6 @@ static void E_ProcessCmpState(const char *value, int i)
 
     early_args_found = early_args_end = false;
 }
-
-#undef NEXTTOKEN
-#undef DEFAULTS
 
 //
 // Generalized code to process the data for a single state

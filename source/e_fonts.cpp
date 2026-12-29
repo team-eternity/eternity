@@ -349,8 +349,8 @@ static bool E_IsPatchUsed(vfont_t *font, patch_t *p)
         if(rover != font && rover->fontgfx)
         {
             // run down the font graphics
-            for(unsigned int j = 0; j < font->size; j++)
-                if(font->fontgfx[j] == p)
+            for(unsigned int j = 0; j < rover->size; j++)
+                if(rover->fontgfx[j] == p)
                     return true; // got a match
         }
     }
@@ -421,7 +421,7 @@ static void E_LoadLinearFont(vfont_t *font, const char *name, int fmt, bool requ
             bool        is8Bit256    = (fontpng.getBitDepth() == 8 && fontpng.getNumColors() == 256);
             bool        doRequantize = (!is8Bit256 || requantize);
 
-            font->data = fontpng.getAs8Bit(doRequantize ? pal.get() : nullptr);
+            font->data = fontpng.getAs8Bit(doRequantize ? pal.get() : nullptr, nullptr);
 
             w = static_cast<int>(fontpng.getWidth());
             h = static_cast<int>(fontpng.getHeight());
@@ -456,10 +456,9 @@ static void E_LoadLinearFont(vfont_t *font, const char *name, int fmt, bool requ
 
     if(!foundsize)
     {
-        E_EDFLoggedWarning(2, "Invalid lump dimensions for linear font %s\n", name);
-        if(!E_IsLinearLumpUsed(font, font->data))
-            efree(font->data);
-        font->data = nullptr; // This font won't be able to draw, too bad.
+        E_EDFLoggedErr(
+            2, "Invalid lump dimensions for linear font %s. Must be 128*i*i, with i within 5-32. Actual size is %d.\n",
+            name, size);
     }
 
     font->start = 0;
@@ -668,11 +667,14 @@ static void E_LoadPatchFont(vfont_t *font)
         font->linear = false;
     }
 
+    if(font->end + 1 <= font->start)
+        E_EDFLoggedErr(2, "E_LoadPatchFont: invalid font %s range\n", font->name);
+
     // first calculate font size
     font->size = (font->end - font->start + 1);
 
-    if(font->size <= 0)
-        E_EDFLoggedErr(2, "E_LoadPatchFont: font %s size <= 0\n", font->name);
+    if(font->size >= 0x10000) // some arbitrary value larger than what we support now anyway
+        E_EDFLoggedErr(2, "E_LoadPatchFont: invalid font %s range\n", font->name);
 
     // init all to nullptr at beginning
     font->fontgfx = ecalloc(patch_t **, font->size, sizeof(patch_t *));
@@ -803,7 +805,11 @@ static void E_ProcessFont(cfg_t *const sec, bool delta)
             tempnum = static_cast<int>(strtol(tempstr, &pos, 0));
 
         if(pos && *pos == '\0') // it is a number?
+        {
+            if(tempnum < 0)
+                E_EDFLoggedErr(2, "E_ProcessFont: Invalid 'start' value: %d\n", tempnum);
             font->start = tempnum;
+        }
         else
             font->start = *tempstr; // interpret as character
     }
@@ -818,7 +824,11 @@ static void E_ProcessFont(cfg_t *const sec, bool delta)
             tempnum = static_cast<int>(strtol(tempstr, &pos, 0));
 
         if(pos && *pos == '\0') // is it a number?
+        {
+            if(tempnum < 0)
+                E_EDFLoggedErr(2, "E_ProcessFont: Invalid 'end' value: %d\n", tempnum);
             font->end = tempnum;
+        }
         else
             font->end = *tempstr; // interpret as character
     }
@@ -1002,23 +1012,30 @@ static void E_ProcessFont(cfg_t *const sec, bool delta)
 //
 static void E_ProcessFontVars(cfg_t *cfg)
 {
+    // 02/25/09: set native module font names
+
+    // printz: take care of EDF reinitialization
+    auto replaceIfDefined = [cfg](char *&target, const char *key) {
+        if((target && cfg_size(cfg, key)) || !target)
+            E_ReplaceString(target, cfg_getstrdup(cfg, key));
+    };
+
     // clang-format off
 
-    // 02/25/09: set native module font names
-    E_ReplaceString(hud_fontname,      cfg_getstrdup(cfg, ITEM_FONT_HUD));
-    E_ReplaceString(hud_overfontname,  cfg_getstrdup(cfg, ITEM_FONT_HUDO));
-    E_ReplaceString(hud_fssmallname,   cfg_getstrdup(cfg, ITEM_FONT_HUDFSS));
-    E_ReplaceString(hud_fsmediumname,  cfg_getstrdup(cfg, ITEM_FONT_HUDFSM));
-    E_ReplaceString(hud_fslargename,   cfg_getstrdup(cfg, ITEM_FONT_HUDFSL));
-    E_ReplaceString(mn_fontname,       cfg_getstrdup(cfg, ITEM_FONT_MENU));
-    E_ReplaceString(mn_bigfontname,    cfg_getstrdup(cfg, ITEM_FONT_BMENU));
-    E_ReplaceString(mn_normalfontname, cfg_getstrdup(cfg, ITEM_FONT_NMENU));
-    E_ReplaceString(f_fontname,        cfg_getstrdup(cfg, ITEM_FONT_FINAL));
-    E_ReplaceString(f_titlefontname,   cfg_getstrdup(cfg, ITEM_FONT_FTITLE));
-    E_ReplaceString(in_fontname,       cfg_getstrdup(cfg, ITEM_FONT_INTR));
-    E_ReplaceString(in_bigfontname,    cfg_getstrdup(cfg, ITEM_FONT_INTRB));
-    E_ReplaceString(in_bignumfontname, cfg_getstrdup(cfg, ITEM_FONT_INTRBN));
-    E_ReplaceString(c_fontname,        cfg_getstrdup(cfg, ITEM_FONT_CONS));
+    replaceIfDefined(hud_fontname,      ITEM_FONT_HUD);
+    replaceIfDefined(hud_overfontname,  ITEM_FONT_HUDO);
+    replaceIfDefined(hud_fssmallname,   ITEM_FONT_HUDFSS);
+    replaceIfDefined(hud_fsmediumname,  ITEM_FONT_HUDFSM);
+    replaceIfDefined(hud_fslargename,   ITEM_FONT_HUDFSL);
+    replaceIfDefined(mn_fontname,       ITEM_FONT_MENU);
+    replaceIfDefined(mn_bigfontname,    ITEM_FONT_BMENU);
+    replaceIfDefined(mn_normalfontname, ITEM_FONT_NMENU);
+    replaceIfDefined(f_fontname,        ITEM_FONT_FINAL);
+    replaceIfDefined(f_titlefontname,   ITEM_FONT_FTITLE);
+    replaceIfDefined(in_fontname,       ITEM_FONT_INTR);
+    replaceIfDefined(in_bigfontname,    ITEM_FONT_INTRB);
+    replaceIfDefined(in_bignumfontname, ITEM_FONT_INTRBN);
+    replaceIfDefined(c_fontname,        ITEM_FONT_CONS);
 
     // clang-format on
 }

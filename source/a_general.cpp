@@ -154,6 +154,9 @@ void A_MushroomEx(actionargs_t *actionargs)
     damage     = E_ArgAsInt(args, 4, 128);
     radius     = E_ArgAsInt(args, 5, 128);
 
+    if(thingtype < 0 /* || ShotType == -1*/)
+        thingtype = E_SafeThingType(MT_FATSHOT);
+
     P_Mushroom(actor, thingtype, thingcount, vrange, hrange, damage, radius);
 }
 
@@ -179,7 +182,11 @@ void A_Spawn(actionargs_t *actionargs)
 
         newmobj = P_SpawnMobj(mo->x, mo->y, (mo->state->misc2 << FRACBITS) + mo->z, thingtype);
         if(newmobj)
+        {
             P_transferFriendship(*newmobj, *mo);
+            if(demo_version >= 406)
+                P_IncrementCountKill(*newmobj);
+        }
     }
 }
 
@@ -426,6 +433,9 @@ void A_SpawnAbove(actionargs_t *actionargs)
 
     if(statenum >= 0 && statenum < NUMSTATES)
         P_SetMobjState(mo, statenum);
+
+    if(demo_version >= 406)
+        P_IncrementCountKill(*mo);
 }
 
 //
@@ -531,7 +541,7 @@ void A_SpawnEx(actionargs_t *actionargs)
     if(P_Random(pr_spawnexchance) >= spawnchance)
         return; // look, ma, it's nothing!
 
-    thingtype = E_ArgAsThingNumG0(args, 0);
+    thingtype = E_ArgAsThingNum(args, 0);
     flags     = E_ArgAsFlags(args, 1, &spawnex_flagset);
     xpos      = E_ArgAsFixed(args, 2, 0);
     ypos      = E_ArgAsFixed(args, 3, 0);
@@ -565,6 +575,8 @@ void A_SpawnEx(actionargs_t *actionargs)
     else
     {
         P_transferFriendship(*mo, *actor);
+        if(demo_version >= 406)
+            P_IncrementCountKill(*mo);
         mo->angle = angle;
         mo->momx  = xvel;
         mo->momy  = yvel;
@@ -832,6 +844,12 @@ void A_GenTracer(actionargs_t *actionargs)
 
     if(!dest || dest->health <= 0)
         return;
+
+    if(!actor->info->speed)
+    {
+        doom_warningf("A_GenTracer: division by zero");
+        return;
+    }
 
     if(!P_SeekerCanTrack(actor, dest))
     {
@@ -1291,7 +1309,7 @@ void A_ThingSummon(actionargs_t *actionargs)
     // Check for movements.
     // killough 3/15/98: don't jump over dropoffs:
 
-    if(!P_TryMove(newmobj, newmobj->x, newmobj->y, false))
+    if(!P_TryMove(newmobj, newmobj->x, newmobj->y, dropoffType_e::never))
     {
         actionargs_t dieaction;
 
@@ -1312,6 +1330,9 @@ void A_ThingSummon(actionargs_t *actionargs)
         }
         return;
     }
+
+    if(demo_version >= 406)
+        P_IncrementCountKill(*newmobj);
 
     // give same target
     P_SetTarget<Mobj>(&newmobj->target, actor->target);
@@ -1725,4 +1746,3 @@ void A_SelfDestruct(actionargs_t *actionargs)
 }
 
 // EOF
-

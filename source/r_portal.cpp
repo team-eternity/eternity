@@ -33,6 +33,7 @@
 #include "e_things.h"
 #include "m_bbox.h"
 #include "m_collection.h"
+#include "m_utils.h"
 #include "p_setup.h"
 #include "p_spec.h"
 #include "r_bsp.h"
@@ -113,8 +114,8 @@ VALLOCATION(portals)
                 if((hash = child->poverlay))
                     for(int i = 0; i < hash->chaincount; ++i)
                         hash->chains[i] = nullptr;
-                zhfree(heap, child->top);
-                zhfree(heap, child);
+                heap.free(child->top);
+                heap.free(child);
                 child = next;
             }
 
@@ -123,8 +124,8 @@ VALLOCATION(portals)
             if((hash = rover->poverlay))
                 for(int i = 0; i < hash->chaincount; ++i)
                     hash->chains[i] = nullptr;
-            zhfree(heap, rover->top);
-            zhfree(heap, rover);
+            heap.free(rover->top);
+            heap.free(rover);
             rover = next;
         }
 
@@ -136,8 +137,8 @@ VALLOCATION(portals)
             if((hash = rover->poverlay))
                 for(int i = 0; i < hash->chaincount; ++i)
                     hash->chains[i] = nullptr;
-            zhfree(heap, rover->top);
-            zhfree(heap, rover);
+            heap.free(rover->top);
+            heap.free(rover);
             rover = next;
         }
 
@@ -197,9 +198,9 @@ static pwindow_t *newPortalWindow(planecontext_t &planecontext, portalcontext_t 
     }
     else
     {
-        ret = zhstructalloctag(heap, pwindow_t, 1, PU_LEVEL);
+        ret = heap.structAlloc<pwindow_t>(1, PU_LEVEL);
 
-        float *buf  = zhmalloctag(heap, float *, 2 * video.width * sizeof(float), PU_LEVEL, nullptr);
+        float *buf  = heap.malloc<float>(2 * video.width * sizeof(float), PU_LEVEL, nullptr);
         ret->top    = buf;
         ret->bottom = buf + video.width;
     }
@@ -702,6 +703,8 @@ static void R_produceKaleidoscopePlane(rendercontext_t &context, ZoneHeap &heap,
     cbviewpoint_t         &cb_viewpoint = context.cb_view;
     const contextbounds_t &bounds       = context.bounds;
 
+    R_SectorColormap(context.cmapcontext, viewpoint, sector);
+
     visplane_t *vplane = R_FindPlane(
         context.cmapcontext, planecontext, heap, viewpoint, cb_viewpoint, bounds,
         sector->srf.ceiling.height + viewpoint.z,
@@ -736,6 +739,8 @@ static void R_produceHorizonPlanes(rendercontext_t &context, ZoneHeap &heap, con
     // haleyjd 01/05/08: angles
     const float angles[surf_NUM] = { sector->srf.floor.baseangle + sector->srf.ceiling.angle,
                                      sector->srf.ceiling.baseangle + sector->srf.ceiling.angle };
+
+    R_SectorColormap(context.cmapcontext, viewpoint, sector);
 
     visplane_t *topplane = R_FindPlane(
         context.cmapcontext, planecontext, heap, viewpoint, cb_viewpoint, bounds, sector->srf.ceiling.height,
@@ -801,6 +806,7 @@ inline static void R_restoreLastView(const savedview_t &last, viewpoint_t &viewp
     viewpoint.x        = last.pos.x;
     viewpoint.y        = last.pos.y;
     viewpoint.z        = last.pos.z;
+    viewpoint.sector   = R_PointInSubsector(viewpoint.x, viewpoint.y)->sector;
     viewpoint.angle    = last.angle;
     viewpoint.sin      = finesine[viewpoint.angle >> ANGLETOFINESHIFT];
     viewpoint.cos      = finecosine[viewpoint.angle >> ANGLETOFINESHIFT];
@@ -856,7 +862,7 @@ static void R_renderPrimitivePortal(rendercontext_t &context, pwindow_t *window)
         R_produceHorizonPlanes(context, heap, window, sector);
 
     if(window->head == window && window->poverlay)
-        R_PushPost(context.bspcontext, spritecontext, *context.heap, bounds, false, window);
+        R_PushPost(viewpoint, cb_viewpoint, context.bspcontext, spritecontext, *context.heap, bounds, false, window);
 
     R_restoreLastView(last, viewpoint, cb_viewpoint);
 
@@ -1025,12 +1031,13 @@ static void R_renderWorldPortal(rendercontext_t &context, pwindow_t *window)
     // SoM 3/10/2005: Use the coordinates stored in the portal struct
     if(portal->type == R_SKYBOX)
     {
-        viewpoint.x    = portal->data.camera->x;
-        viewpoint.y    = portal->data.camera->y;
-        viewpoint.z    = portal->data.camera->z;
-        cb_viewpoint.x = M_FixedToFloat(viewpoint.x);
-        cb_viewpoint.y = M_FixedToFloat(viewpoint.y);
-        cb_viewpoint.z = M_FixedToFloat(viewpoint.z);
+        viewpoint.x      = portal->data.camera->x;
+        viewpoint.y      = portal->data.camera->y;
+        viewpoint.z      = portal->data.camera->z;
+        viewpoint.sector = R_PointInSubsector(viewpoint.x, viewpoint.y)->sector;
+        cb_viewpoint.x   = M_FixedToFloat(viewpoint.x);
+        cb_viewpoint.y   = M_FixedToFloat(viewpoint.y);
+        cb_viewpoint.z   = M_FixedToFloat(viewpoint.z);
 
         // SoM: The viewangle should also be offset by the skybox camera angle.
         viewpoint.angle += portal->data.camera->angle;
@@ -1045,12 +1052,13 @@ static void R_renderWorldPortal(rendercontext_t &context, pwindow_t *window)
     }
     else if(portal->type == R_LINKED)
     {
-        viewpoint.x    = window->vx + portal->data.link.delta.x;
-        viewpoint.y    = window->vy + portal->data.link.delta.y;
-        viewpoint.z    = window->vz + portal->data.link.delta.z;
-        cb_viewpoint.x = M_FixedToFloat(viewpoint.x);
-        cb_viewpoint.y = M_FixedToFloat(viewpoint.y);
-        cb_viewpoint.z = M_FixedToFloat(viewpoint.z);
+        viewpoint.x      = window->vx + portal->data.link.delta.x;
+        viewpoint.y      = window->vy + portal->data.link.delta.y;
+        viewpoint.z      = window->vz + portal->data.link.delta.z;
+        viewpoint.sector = R_PointInSubsector(viewpoint.x, viewpoint.y)->sector;
+        cb_viewpoint.x   = M_FixedToFloat(viewpoint.x);
+        cb_viewpoint.y   = M_FixedToFloat(viewpoint.y);
+        cb_viewpoint.z   = M_FixedToFloat(viewpoint.z);
 
         if(window->vangle != viewpoint.angle)
         {
@@ -1068,9 +1076,10 @@ static void R_renderWorldPortal(rendercontext_t &context, pwindow_t *window)
         viewpoint.x                 = window->vx;
         viewpoint.y                 = window->vy;
         tr.applyTo(viewpoint.x, viewpoint.y, &cb_viewpoint.x, &cb_viewpoint.y);
-        double vz      = M_FixedToDouble(window->vz) + tr.move.z;
-        viewpoint.z    = M_DoubleToFixed(vz);
-        cb_viewpoint.z = static_cast<float>(vz);
+        viewpoint.sector = R_PointInSubsector(viewpoint.x, viewpoint.y)->sector;
+        double vz        = M_FixedToDouble(window->vz) + tr.move.z;
+        viewpoint.z      = M_DoubleToFixed(vz);
+        cb_viewpoint.z   = static_cast<float>(vz);
         // IMPORTANT: cast the double first to signed integer, THEN to angle. Otherwise, on 32-bit MSVC
         // at least, it will fail to convert, returning 0xFFFFFFFF instead!
         viewpoint.angle    = window->vangle + R_doubleToUint32(tr.angle * ANG180 / PI);
@@ -1085,7 +1094,8 @@ static void R_renderWorldPortal(rendercontext_t &context, pwindow_t *window)
     R_RenderBSPNode(context, numnodes - 1);
 
     // Only push the overlay if this is the head window
-    R_PushPost(bspcontext, spritecontext, *context.heap, bounds, true, window->head == window ? window : nullptr);
+    R_PushPost(viewpoint, cb_viewpoint, bspcontext, spritecontext, *context.heap, bounds, true,
+               window->head == window ? window : nullptr);
 
     planecontext.floorclip   = floorcliparray;
     planecontext.ceilingclip = ceilingcliparray;
@@ -1776,8 +1786,8 @@ static void R_findPairPortalLines(line_t &line)
     R_applyPortalTransformTo(line.portal, tv1.x, tv1.y, true);
     R_applyPortalTransformTo(line.portal, tv2.x, tv2.y, true);
     // Do a blockmap search
-    int bx = (tv1.x - bmaporgx) >> MAPBLOCKSHIFT;
-    int by = (tv1.y - bmaporgy) >> MAPBLOCKSHIFT;
+    int bx = P_toBlockX(tv1.x);
+    int by = P_toBlockY(tv1.y);
     if(bx < 0 || bx >= bmapwidth || by < 0 || by >= bmapheight)
         return; // sanity check
 

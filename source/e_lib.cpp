@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -24,6 +24,9 @@
 // Authors: James Haley, Ioan Chera, Max Waine
 //
 //
+
+#include <filesystem>
+namespace fs = std::filesystem;
 
 #include "z_zone.h"
 #include "i_system.h"
@@ -217,9 +220,10 @@ static int E_findFileInclude(cfg_t *src, const char *name)
     qname.replace("\\", '/');
     if(qname[0] != '/')
     {
-        qstring parentdir    = qstring(src->filename);
+        qstring parentdir    = (inclump && estrnonempty(inclump->lfn)) ? qstring(inclump->lfn) : qstring(src->filename);
         size_t  lastslashloc = parentdir.findLastOf('/');
         parentdir.truncate(lastslashloc + 1);
+
         includepath << parentdir;
     }
     else
@@ -232,6 +236,7 @@ static int E_findFileInclude(cfg_t *src, const char *name)
 
     includepath << qname;
     includepath.toLower();
+    includepath = fs::path(includepath.constPtr()).lexically_normal().generic_string().c_str();
 
     WadChainIterator wci(wGlobalDir, includepath.constPtr(), true);
 
@@ -302,8 +307,10 @@ int E_SetDialect(cfg_t *cfg, cfg_opt_t *opt, int argc, const char **argv)
 //
 // E_Include
 //
-// The normal include function. cfg_include is insufficient since it
-// looks in the current working directory unless provided a full path.
+// The normal include function. cfg_include was insufficient since it
+// looked in the current working directory unless provided a full path,
+// so we removed it.
+//
 // This function interprets paths relative to the current file when
 // called from a physical input file, and uses the argument as a lump
 // name otherwise.
@@ -600,6 +607,8 @@ int E_SpriteFrameCB(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
     {
         char *endptr;
 
+        errno = 0;
+
         *(int *)result = static_cast<int>(strtol(value, &endptr, 0));
 
         if(*endptr != '\0')
@@ -638,6 +647,7 @@ int E_IntOrFixedCB(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
     // test for a decimal point
     dotloc = strchr(value, '.');
 
+    errno = 0;
     if(dotloc)
     {
         // process a float and convert to fixed-point
@@ -703,6 +713,8 @@ int E_TranslucCB(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
 
     // test for a percent sign (start looking at end)
     pctloc = strrchr(value, '%');
+
+    errno = 0;
 
     if(pctloc)
     {
@@ -770,6 +782,8 @@ int E_TranslucCB2(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
     // test for a percent sign (start looking at end)
     pctloc = strrchr(value, '%');
 
+    errno = 0;
+
     if(pctloc)
     {
         int pctvalue;
@@ -830,6 +844,8 @@ int E_TranslucCB2(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
 int E_ColorStrCB(cfg_t *cfg, cfg_opt_t *opt, const char *value, void *result)
 {
     char *endptr;
+
+    errno = 0;
 
     *(int *)result = (int)strtol(value, &endptr, 0);
 

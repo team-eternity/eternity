@@ -58,7 +58,21 @@ static const char *s_D_DEVSTR  = D_DEVSTR;
 static const char *s_D_CDROM   = D_CDROM;
 static const char *s_PRESSKEY  = PRESSKEY;
 static const char *s_PRESSYN   = PRESSYN;
-static const char *s_QUITMSG   = "";        // sf: optional quitmsg replacement
+static const char *s_QUITMSG   = ""; // sf: optional quitmsg replacement
+static const char *s_QUITMSG1  = QUITMSG1;
+static const char *s_QUITMSG2  = QUITMSG2;
+static const char *s_QUITMSG3  = QUITMSG3;
+static const char *s_QUITMSG4  = QUITMSG4;
+static const char *s_QUITMSG5  = QUITMSG5;
+static const char *s_QUITMSG6  = QUITMSG6;
+static const char *s_QUITMSG7  = QUITMSG7;
+static const char *s_QUITMSG8  = QUITMSG8;
+static const char *s_QUITMSG9  = QUITMSG9;
+static const char *s_QUITMSG10 = QUITMSG10;
+static const char *s_QUITMSG11 = QUITMSG11;
+static const char *s_QUITMSG12 = QUITMSG12;
+static const char *s_QUITMSG13 = QUITMSG13;
+static const char *s_QUITMSG14 = QUITMSG14;
 static const char *s_LOADNET   = LOADNET;   // PRESSKEY; // killough 4/4/98:
 static const char *s_QLOADNET  = QLOADNET;  // PRESSKEY;
 static const char *s_QSAVESPOT = QSAVESPOT; // PRESSKEY;
@@ -543,6 +557,20 @@ dehstr_t deh_strlookup[] = {
     { &s_PRESSKEY,                 "PRESSKEY"                 },
     { &s_PRESSYN,                  "PRESSYN"                  },
     { &s_QUITMSG,                  "QUITMSG"                  },
+    { &s_QUITMSG1,                 "QUITMSG1"                 },
+    { &s_QUITMSG2,                 "QUITMSG2"                 },
+    { &s_QUITMSG3,                 "QUITMSG3"                 },
+    { &s_QUITMSG4,                 "QUITMSG4"                 },
+    { &s_QUITMSG5,                 "QUITMSG5"                 },
+    { &s_QUITMSG6,                 "QUITMSG6"                 },
+    { &s_QUITMSG7,                 "QUITMSG7"                 },
+    { &s_QUITMSG8,                 "QUITMSG8"                 },
+    { &s_QUITMSG9,                 "QUITMSG9"                 },
+    { &s_QUITMSG10,                "QUITMSG10"                },
+    { &s_QUITMSG11,                "QUITMSG11"                },
+    { &s_QUITMSG12,                "QUITMSG12"                },
+    { &s_QUITMSG13,                "QUITMSG13"                },
+    { &s_QUITMSG14,                "QUITMSG14"                },
     { &s_LOADNET,                  "LOADNET"                  },
     { &s_QLOADNET,                 "QLOADNET"                 },
     { &s_QSAVESPOT,                "QSAVESPOT"                },
@@ -1008,6 +1036,7 @@ dehstr_t deh_strlookup[] = {
     { &s_OB_TELEFRAG,              "OB_TELEFRAG"              },
     { &s_OB_QUAKE,                 "OB_QUAKE"                 },
     { &s_SECRETMESSAGE,            "SECRETMESSAGE"            },
+    { &s_SECRETMESSAGE,            "HUSTR_SECRETFOUND"        },
 };
 
 static size_t deh_numstrlookup = earrlen(deh_strlookup);
@@ -2200,36 +2229,45 @@ char **deh_musicnames;
 //
 void D_BuildBEXTables()
 {
-    char *spritestr;
-    char *musicstr;
-    int   i;
+    static char *spritestr;
+    static int   lastNumSprites;
+    char        *musicstr;
+    int          i;
 
     // build sprites, music lookups
 
     // haleyjd 03/11/03: must be dynamic now
     // 10/17/03: allocate all the names through a single pointer
-    spritestr = ecalloctag(char *, NUMSPRITES, 5, PU_STATIC, nullptr);
-
-    deh_spritenames = emalloctag(char **, (NUMSPRITES + 1) * sizeof(char *), PU_STATIC, nullptr);
-
-    for(i = 0; i < NUMSPRITES; ++i)
+    if(lastNumSprites != NUMSPRITES)
     {
-        deh_spritenames[i] = spritestr + i * 5;
-        strncpy(deh_spritenames[i], sprnames[i], 4);
+        lastNumSprites = NUMSPRITES;
+        efree(spritestr);
+        spritestr = ecalloc(char *, NUMSPRITES, 5);
+
+        deh_spritenames = erealloc(char **, deh_spritenames, (NUMSPRITES + 1) * sizeof(char *));
+
+        for(i = 0; i < NUMSPRITES; ++i)
+        {
+            deh_spritenames[i] = spritestr + i * 5;
+            strncpy(deh_spritenames[i], sprnames[i], 4);
+        }
+        deh_spritenames[NUMSPRITES] = nullptr;
     }
-    deh_spritenames[NUMSPRITES] = nullptr;
 
-    // 09/07/05: allocate all music names through one pointer
-    musicstr = ecalloctag(char *, NUMMUSIC, 7, PU_STATIC, nullptr);
-
-    deh_musicnames = emalloctag(char **, (NUMMUSIC + 1) * sizeof(char *), PU_STATIC, nullptr);
-
-    for(i = 1; i < NUMMUSIC; ++i)
+    if(!deh_musicnames)
     {
-        deh_musicnames[i] = musicstr + i * 7;
-        strncpy(deh_musicnames[i], S_music[i].name, 6);
+        // 09/07/05: allocate all music names through one pointer
+        musicstr = ecalloctag(char *, NUMMUSIC, 7, PU_STATIC, nullptr);
+
+        deh_musicnames = emalloctag(char **, (NUMMUSIC + 1) * sizeof(char *), PU_STATIC, nullptr);
+
+        for(i = 1; i < NUMMUSIC; ++i)
+        {
+            deh_musicnames[i] = musicstr + i * 7;
+            strncpy(deh_musicnames[i], S_music[i].name, 6);
+        }
+        deh_musicnames[0] = deh_musicnames[NUMMUSIC] = nullptr;
     }
-    deh_musicnames[0] = deh_musicnames[NUMMUSIC] = nullptr;
 }
 
 //
@@ -2285,7 +2323,7 @@ void D_QueueDEH(const char *filename, int lumpnum)
 // DeHackEd support - Ty 03/09/97
 // killough 10/98:
 // Add lump number as third argument, for use when filename==nullptr
-void ProcessDehFile(const char *filename, const char *outfilename, int lump, MetaTable &gatheredData);
+void ProcessDehFile(const char *filename, const char *outfilename, int lump, MetaTable &gatheredData, int depth);
 
 // killough 10/98: support -dehout filename
 // cph - made const, don't cache results
@@ -2394,11 +2432,11 @@ void D_ProcessDEHQueue()
         // it's a file
         if(dqitem->lumpnum != -1)
         {
-            ProcessDehFile(nullptr, D_dehout(), dqitem->lumpnum, gatheredData);
+            ProcessDehFile(nullptr, D_dehout(), dqitem->lumpnum, gatheredData, 0);
         }
         else
         {
-            ProcessDehFile(dqitem->name, D_dehout(), 0, gatheredData);
+            ProcessDehFile(dqitem->name, D_dehout(), 0, gatheredData, 0);
         }
     }
 
