@@ -40,6 +40,9 @@ Bug fixes:
   Heartland MAP06 (Doomworld thread #160390).
 * Fixed occasional crash happening when loading WADs dynamically.
 * Fixed a bug where items with UNDROPPABLE flag not dropping when the player dies or start a new game.
+* Fixed a bug where only one item or monster remained on the map, and the RAVKMAP/IDDKT and 
+  RAVIMAP/IDDIT cheats could no longer display them on the automap more than once (thanks to 
+  DRON12261).
 
 Side effects:
 * Minimum macOS deployment version is now 12, due to system toolchain changes. Development is being
