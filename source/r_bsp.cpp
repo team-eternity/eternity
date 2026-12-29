@@ -3216,8 +3216,9 @@ static void R_subsector(rendercontext_t &context, const int num)
     // real sector, or you must account for the lighting in some other way,
     // like passing it as an argument.
 
-    R_AddSprites(context.cmapcontext, spritecontext, *context.heap, viewpoint, cb_viewpoint, bounds, portalrender,
-                 sub->sector, transferredLights.sprite);
+    if(!bspcontext.mapOnly)
+        R_AddSprites(context.cmapcontext, spritecontext, *context.heap, viewpoint, cb_viewpoint, bounds, portalrender,
+                     sub->sector, transferredLights.sprite);
 
     // haleyjd 02/19/06: draw polyobjects before static lines
     // haleyjd 10/09/06: skip call entirely if no polyobjects

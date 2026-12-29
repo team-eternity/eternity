@@ -638,14 +638,10 @@ static void D_Display()
                 R_FillBackScreen(scaledwindow); // draw the pattern into the back screen
 
             R_DrawViewBorder(); // redraw border
-            R_RenderPlayerView(&players[displayplayer], camera);
+            R_RenderPlayerView(&players[displayplayer], camera, automapactive && !automap_overlay);
 
-            // draw playerview even if automap active, because we need 
-            // to update automap status
             if(automapactive)
-            {
                 AM_Drawer();
-            }
 
             ST_Drawer(scaledwindow.height == SCREENHEIGHT); // killough 11/98
             HU_Drawer();

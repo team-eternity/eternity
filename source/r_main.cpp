@@ -1366,24 +1366,21 @@ void R_RenderViewContext(rendercontext_t &context)
     // Check for new console commands.
     // NetUpdate();
 
-    R_SetMaskedSilhouette(context.bounds, nullptr, nullptr);
+    if(!context.bspcontext.mapOnly)
+    {
+        R_SetMaskedSilhouette(context.bounds, nullptr, nullptr);
+        R_PushPost(context.view, context.cb_view, context.bspcontext, context.spritecontext, *context.heap,
+                   context.bounds, true, nullptr);
+    }
 
-    // Push the first element on the Post-BSP stack
-    R_PushPost(context.view, context.cb_view, context.bspcontext, context.spritecontext, *context.heap, context.bounds,
-               true, nullptr);
-
-    // SoM 12/9/03: render the portals.
     R_RenderPortals(context);
 
-    R_DrawPlanes(context.cmapcontext, *context.heap, context.planecontext.mainhash, context.planecontext.spanstart,
-                 nullptr);
-
-    // Check for new console commands.
-    // NetUpdate();
-
-    // Draw Post-BSP elements such as sprites, masked textures, and portal
-    // overlays
-    R_DrawPostBSP(context);
+    if(!context.bspcontext.mapOnly)
+    {
+        R_DrawPlanes(context.cmapcontext, *context.heap, context.planecontext.mainhash, context.planecontext.spanstart,
+                     nullptr);
+        R_DrawPostBSP(context);
+    }
 }
 
 static int render_ticker = 0;
@@ -1393,17 +1390,18 @@ extern void R_UntaintAndClearPortals();
 //
 // Primary renderer entry point.
 //
-void R_RenderPlayerView(player_t *player, camera_t *camerapoint)
+void R_RenderPlayerView(player_t *player, camera_t *camerapoint, bool mapOnly)
 {
     bool         quake      = false;
     unsigned int savedflags = 0;
 
+    R_ForEachContext([mapOnly](rendercontext_t &context) { context.bspcontext.mapOnly = mapOnly; });
     R_SetupFrame(player, camerapoint);
 
     // Untaint and clear portals
     R_UntaintAndClearPortals();
 
-    if(autodetect_hom)
+    if(autodetect_hom && !mapOnly)
         R_HOMdrawer();
 
     // haleyjd 01/21/07: earthquakes -- make player invisible to himself
@@ -1431,7 +1429,7 @@ void R_RenderPlayerView(player_t *player, camera_t *camerapoint)
 
     // draw the psprites on top of everything
     //  but does not draw on side views
-    if(!viewangleoffset)
+    if(!viewangleoffset && !mapOnly)
         R_DrawPlayerSprites();
 
     // haleyjd 09/04/06: handle through column engine
