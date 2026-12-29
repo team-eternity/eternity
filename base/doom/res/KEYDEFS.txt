@@ -1,4 +1,4 @@
-﻿bind tab "map_toggle"
+bind tab "map_toggle"
 bind tab "console_tab"
 bind enter "menu_confirm"
 bind enter "console_enter"

@@ -290,8 +290,8 @@ markpoint_t *markpoints       = nullptr; // where the points are
 int          markpointnum     = 0;       // next point to be assigned (also number of points now)
 int          markpointnum_max = 0;       // killough 2/22/98
 int          followplayer     = 1;       // specifies whether to follow the player around
-int          rotatemode       = 0;       // specifies whether to rotate the map with the player
 
+static int      rotatemode = 0; // specifies whether to rotate the map with the player
 static mpoint_t m_center;
 static angle_t  m_angle;
 
@@ -404,8 +404,8 @@ static void AM_rotatePoint(double *px, double *py)
 {
     if(rotatemode)
     {
-        fixed_t pivotx = m_x + m_w / 2;
-        fixed_t pivoty = m_y + m_h / 2;
+        const double pivotx = m_x + m_w / 2;
+        const double pivoty = m_y + m_h / 2;
 
         *px -= pivotx;
         *py -= pivoty;
@@ -1765,24 +1765,25 @@ static void AM_drawMline(mline_t *ml, int color)
 //
 static void AM_drawGrid(int color)
 {
-    constexpr int block    = MAPBLOCKUNITS << FRACBITS;
-    double        cx       = m_x + m_w / 2;
-    double        cy       = m_y + m_h / 2;
-    double        radius   = hypot(m_w, m_h);
+    const double radius = rotatemode ? hypot(m_w, m_h) : 0.0;
+    const double cx     = m_x + m_w / 2;
+    const double cy     = m_y + m_h / 2;
+    double       start, end;
+    mline_t      ml;
 
     // Vertical lines
-    fixed_t start = M_DoubleToFixed(m_x - radius) - block;
-    if((start - bmaporgx) % block)
-        start -= ((start - bmaporgx) % block);
-    fixed_t end = M_DoubleToFixed(m_x + radius) + block;
+    start = m_x - radius;
+    if(rotatemode)
+        start -= MAPBLOCKUNITS;
+    start -= fmod(start - M_FixedToDouble(bmaporgx), MAPBLOCKUNITS);
+    end = rotatemode ? m_x + radius + MAPBLOCKUNITS : m_x + m_w;
 
-    mline_t ml;
-    for(fixed_t x = start; x < end; x += block)
+    for(double x = start; x < end; x += MAPBLOCKUNITS)
     {
-        ml.a.x = M_FixedToDouble(x);
-        ml.a.y = cy - radius;
-        ml.b.x = M_FixedToDouble(x);
-        ml.b.y = cy + radius;
+        ml.a.x = x;
+        ml.a.y = rotatemode ? cy - radius : m_y;
+        ml.b.x = x;
+        ml.b.y = rotatemode ? cy + radius : m_y + m_h;
 
         if(rotatemode)
         {
@@ -1794,17 +1795,18 @@ static void AM_drawGrid(int color)
     }
 
     // Horizontal lines
-    start = M_DoubleToFixed(m_y - radius) - block;
-    if((start - bmaporgy) % block)
-        start -= ((start - bmaporgy) % block);
-    end = M_DoubleToFixed(m_y + radius) + block;
+    start = m_y - radius;
+    if(rotatemode)
+        start -= MAPBLOCKUNITS;
+    start -= fmod(start - M_FixedToDouble(bmaporgy), MAPBLOCKUNITS);
+    end = rotatemode ? m_y + radius + MAPBLOCKUNITS : m_y + m_h;
 
-    for(fixed_t y = start; y < end; y += block)
+    for(double y = start; y < end; y += MAPBLOCKUNITS)
     {
-        ml.a.x = cx - radius;
-        ml.a.y = M_FixedToDouble(y);
-        ml.b.x = cx + radius;
-        ml.b.y = M_FixedToDouble(y);
+        ml.a.x = rotatemode ? cx - radius : m_x;
+        ml.a.y = y;
+        ml.b.x = rotatemode ? cx + radius : m_x + m_w;
+        ml.b.y = y;
 
         if(rotatemode)
         {
