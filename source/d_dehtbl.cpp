@@ -1008,6 +1008,7 @@ dehstr_t deh_strlookup[] = {
     { &s_OB_TELEFRAG,              "OB_TELEFRAG"              },
     { &s_OB_QUAKE,                 "OB_QUAKE"                 },
     { &s_SECRETMESSAGE,            "SECRETMESSAGE"            },
+    { &s_SECRETMESSAGE,            "HUSTR_SECRETFOUND"        },
 };
 
 static size_t deh_numstrlookup = earrlen(deh_strlookup);
