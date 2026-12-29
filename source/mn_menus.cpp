@@ -294,9 +294,24 @@ void MN_QuitDoom()
     int         quitmsgnum;
     char        quitmsg[128];
     const char *source;
-    const char *str = DEH_String("QUITMSG");
+    const char *str        = DEH_String("QUITMSG");
+    const char *others[15] = { QUITMSG,
+                               DEH_String("QUITMSG1"),
+                               DEH_String("QUITMSG2"),
+                               DEH_String("QUITMSG3"),
+                               DEH_String("QUITMSG4"),
+                               DEH_String("QUITMSG5"),
+                               DEH_String("QUITMSG6"),
+                               DEH_String("QUITMSG7"),
+                               DEH_String("QUITMSG8"),
+                               DEH_String("QUITMSG9"),
+                               DEH_String("QUITMSG10"),
+                               DEH_String("QUITMSG11"),
+                               DEH_String("QUITMSG12"),
+                               DEH_String("QUITMSG13"),
+                               DEH_String("QUITMSG14") };
 
-    quitmsgnum = M_Random() % 14;
+    quitmsgnum = M_Random() % 15;
 
     // sf: use QUITMSG if it has been replaced in a dehacked file
 
@@ -305,7 +320,7 @@ void MN_QuitDoom()
     else if(GameModeInfo->type == Game_Heretic) // haleyjd: heretic support
         source = HTICQUITMSG;
     else // normal doom messages
-        source = endmsg[quitmsgnum];
+        source = others[quitmsgnum];
 
     psnprintf(quitmsg, sizeof(quitmsg), "%s\n\n%s", source, DEH_String("DOSY"));
 

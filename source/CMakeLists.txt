@@ -242,7 +242,6 @@ function(eternity_target_sources _TARGET)
       "${CMAKE_CURRENT_SOURCE_DIR}/doomstat.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/doomstat.h"
       "${CMAKE_CURRENT_SOURCE_DIR}/doomtype.h"
-      "${CMAKE_CURRENT_SOURCE_DIR}/dstrings.cpp"
       "${CMAKE_CURRENT_SOURCE_DIR}/dstrings.h"
       SOURCE_GROUP "Source Files\\\\E_\\\\E_ Headers"
       "${CMAKE_CURRENT_SOURCE_DIR}/e_anim.h"
