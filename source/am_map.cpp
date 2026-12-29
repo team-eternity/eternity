@@ -1124,14 +1124,6 @@ static void AM_moveCenterToPoint(v2fixed_t point)
     AM_changeWindowLoc();
 }
 
-static inline bool IsThinkerInList(const Thinker *candidate)
-{
-    for(Thinker *itr = thinkercap.next; itr != &thinkercap; itr = itr->next)
-        if(itr == candidate)
-            return true;
-    return false;
-}
-
 //
 // Used by player cheat codes to find tally-relevant objects on the map.
 //
@@ -1155,29 +1147,42 @@ void MobjLookupCheat::showNext(type_e type)
         break;
     }
 
-    const Thinker *start_th;
-    Thinker       *th;
+    const bool useEnemyList = (type != items);
+    Thinker   *cap          = useEnemyList ? &thinkerclasscap[th_enemies] : &thinkercap;
+    auto       nextThinker  = [useEnemyList](Thinker *thinker) {
+        return useEnemyList ? thinker->cnext : thinker->next;
+    };
 
-    // Validate current thinker, if any, to allow for the possibility that it was removed from the map since the last
-    // call
-    if(current && !IsThinkerInList(static_cast<Thinker *>(current)))
-        current = nullptr;
+    if(current && current->isRemoved())
+        P_ClearTarget(current);
 
-    if(current)
-        start_th = th = static_cast<Thinker *>(current);
-    else
-        start_th = th = &thinkercap;
+    Thinker *start_th = cap;
+    if(current && !useEnemyList)
+        start_th = current;
+    else if(current)
+    {
+        // The previous target may be an item or may have moved to another thinker class.
+        for(Thinker *itr = cap->cnext; itr != cap; itr = itr->cnext)
+        {
+            if(itr == current)
+            {
+                start_th = itr;
+                break;
+            }
+        }
+    }
 
+    Thinker *th = start_th;
     do
     {
-        th = th->next;
-
-        if(!th)
-            break;
+        th = nextThinker(th);
+        if(th == cap)
+            continue;
 
         Mobj *mo = thinker_cast<Mobj *>(th);
 
-        if(mo && (!mustBeAlive || mo->health > 0) && mo->flags & flags)
+        if(mo && (!mustBeAlive || mo->health > 0) && (mo->flags & flags) &&
+           (type != items || (mo->flags & MF_SPECIAL)))
         {
             AM_moveCenterToPoint(AM_getMapCoords(*mo));
             P_SetTarget(&current, mo);
