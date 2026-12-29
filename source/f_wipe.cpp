@@ -207,7 +207,7 @@ static void Wipe_fadeDrawer(void)
                 fg      = fg2rgb[*dest];
                 bg      = bg2rgb[*src++];
                 fg      = (fg + bg) | 0x1f07c1f;
-                *dest++ = RGB32k[0][0][fg & (fg >> 15)];
+                *dest++ = RGB32k[fg & (fg >> 15)];
             }
         }
     }

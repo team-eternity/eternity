@@ -370,11 +370,12 @@ static void MN_SkinDrawer()
     else
         sprdef = &sprites[skview_state->sprite];
 
-    if(!(sprdef->spriteframes))
+    int frameIndex = skview_state->frame & FF_FRAMEMASK;
+    if(!(sprdef->spriteframes) || R_badFrame(frameIndex, sprdef))
         return;
 
     // get the current frame, using the skin state and rotation vars
-    sprframe = &sprdef->spriteframes[skview_state->frame & FF_FRAMEMASK];
+    sprframe = &sprdef->spriteframes[frameIndex];
     if(sprframe->rotate)
         rot = skview_rot;
     lump = sprframe->lump[rot];

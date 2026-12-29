@@ -42,6 +42,7 @@
 #include "i_video.h"
 #include "m_bbox.h"
 #include "m_random.h"
+#include "m_utils.h"
 #include "mn_engin.h"
 #include "p_chase.h"
 #include "p_info.h"
@@ -187,14 +188,7 @@ void R_SetSpanEngine(void)
 // killough 5/2/98: reformatted
 //
 
-// ioanch 20160423: make variables volatile in OSX, to prevent demo desyncing.
-// FIXME: also check if Linux/GCC are affected by this.
-// MORE INFO: competn/doom/fp2-3655.lmp E2M3 fails here
-#if EE_CURRENT_PLATFORM == EE_PLATFORM_MACOSX && defined(__clang__)
-int R_PointOnSideClassic(volatile fixed_t x, volatile fixed_t y, const node_t *node)
-#else
 int R_PointOnSideClassic(fixed_t x, fixed_t y, const node_t *node)
-#endif
 {
     if(!node->dx)
         return x <= node->x ? node->dy > 0 : node->dy < 0;
@@ -202,8 +196,10 @@ int R_PointOnSideClassic(fixed_t x, fixed_t y, const node_t *node)
     if(!node->dy)
         return y <= node->y ? node->dx < 0 : node->dx > 0;
 
-    x -= node->x;
-    y -= node->y;
+    // Prevent undefined behavior of signed integer difference overflow. Unsigned difference is well
+    // defined
+    x = static_cast<fixed_t>(static_cast<uint32_t>(x) - static_cast<uint32_t>(node->x));
+    y = static_cast<fixed_t>(static_cast<uint32_t>(y) - static_cast<uint32_t>(node->y));
 
     // Try to quickly decide by looking at sign bits.
     if((node->dy ^ node->dx ^ x ^ y) < 0)
@@ -223,8 +219,10 @@ int R_PointOnSidePrecise(fixed_t x, fixed_t y, const node_t *node)
     if(!node->dy)
         return y <= node->y ? node->dx < 0 : node->dx > 0;
 
-    x -= node->x;
-    y -= node->y;
+    // Prevent undefined behavior of signed integer difference overflow. Unsigned difference is well
+    // defined
+    x = static_cast<fixed_t>(static_cast<uint32_t>(x) - static_cast<uint32_t>(node->x));
+    y = static_cast<fixed_t>(static_cast<uint32_t>(y) - static_cast<uint32_t>(node->y));
 
     // Try to quickly decide by looking at sign bits.
     if((node->dy ^ node->dx ^ x ^ y) < 0)
@@ -294,8 +292,8 @@ int SlopeDiv(unsigned int num, unsigned int den)
 //
 angle_t R_PointToAngle2(fixed_t pviewx, fixed_t pviewy, fixed_t x, fixed_t y)
 {
-    x -= pviewx;
-    y -= pviewy;
+    x = wrapSub(x, pviewx);
+    y = wrapSub(y, pviewy);
 
     if((x | y) == 0)
         return 0;
@@ -1337,9 +1335,9 @@ angle_t R_WadToAngle(int wadangle)
     // angles. This is important for ACS scripts, including those from Hexen, where you'd get
     // off-by-one errors with byte and fixed-point angles.
     if(demo_version >= 403 && wadangle % 45 == 0)
-        return wadangle / 45 * ANG45;
+        return wadangle / 45 * (angle_t)ANG45;
 
-    return (demo_version < 302) ? (wadangle / 45) * ANG45 : wadangle * (ANG45 / 45);
+    return (demo_version < 302) ? (wadangle / 45) * (angle_t)ANG45 : wadangle * ((angle_t)ANG45 / 45);
 }
 
 //

@@ -309,6 +309,17 @@ static void E_ProcessSplash(cfg_t *const cfg, const bool def)
     if(IS_SET(ITEM_SPLASH_ZVELSHIFT))
         newSplash->chunkzvelshift = cfg_getint(cfg, ITEM_SPLASH_ZVELSHIFT);
 
+    // Given that these values will go into left-shifting, we must restrict it within 0-31 (and -1 means also disable,
+    // like 0).
+    if(newSplash->chunkxvelshift >= 32 || newSplash->chunkxvelshift <= -2 || newSplash->chunkyvelshift >= 32 ||
+       newSplash->chunkyvelshift <= -2 || newSplash->chunkzvelshift >= 32 || newSplash->chunkzvelshift <= -2)
+    {
+        E_EDFLoggedErr(3,
+                       "E_ProcessSplash: invalid chunk[xyz]velshift vector (%d, %d, %d). Allowed range: -1 (disabled) "
+                       "to 31 inclusive.\n",
+                       newSplash->chunkxvelshift, newSplash->chunkyvelshift, newSplash->chunkzvelshift);
+    }
+
     // process chunkbasezvel
     if(IS_SET(ITEM_SPLASH_BASEZVEL))
         newSplash->chunkbasezvel = cfg_getint(cfg, ITEM_SPLASH_BASEZVEL) * FRACUNIT;
@@ -739,6 +750,8 @@ ETerrain *E_GetThingFloorType(const Mobj *thing)
         fixed_t z = thing->zref.floor;
         for(m = thing->touching_sectorlist; m; m = m->m_tnext)
         {
+            if(m->flags & MSN_POLYLINE)
+                continue;
             // Handle sloped floors a bit differently, using the designated floorsector
             const auto &mfloor = m->m_sector->srf.floor;
             if(mfloor.slope && mfloor.slope == thing->zref.slope.floor)
@@ -1089,7 +1102,7 @@ bool E_HitFloor(Mobj *thing)
 
     // determine what touched sector the thing is standing on
     for(m = thing->touching_sectorlist; m; m = m->m_tnext)
-        if(E_StandingOnExactly(*m->m_sector, *thing))
+        if(!(m->flags & MSN_POLYLINE) && E_StandingOnExactly(*m->m_sector, *thing))
             break;
 
     // not on a floor or dealing with deep water, return solid
@@ -1108,7 +1121,7 @@ bool E_WouldHitFloorWater(const Mobj &thing)
 {
     const msecnode_t *m;
     for(m = thing.touching_sectorlist; m; m = m->m_tnext)
-        if(E_StandingOnExactly(*m->m_sector, thing))
+        if(!(m->flags & MSN_POLYLINE) && E_StandingOnExactly(*m->m_sector, thing))
             break;
 
     // NOTE: same conditions as E_HitFloor

@@ -74,13 +74,31 @@ extern bool donut_emulation;    // haleyjd 10/16/09
 // Movement and Clipping
 //
 
+bool P_CheckSpaceToStepUp(Mobj &thing);
+bool P_BouncerCanStepUp(const Mobj &thing, fixed_t candidateFloorZ);
+
+enum class dropoffType_e : int
+{
+    never   = 0,
+    always  = 1,
+    limited = 2, // 128 units maximum.
+};
+
 // killough 3/15/98: add fourth argument to P_TryMove
-bool P_TryMove(Mobj *thing, fixed_t x, fixed_t y, int dropoff);
+bool P_TryMove(Mobj *thing, fixed_t x, fixed_t y, const dropoffType_e dropoff);
+
+enum class UnstuckCheck
+{
+    escape,
+    verify,
+};
 
 void P_GetClipBasics(Mobj &thing, fixed_t x, fixed_t y, doom_mapinter_t &inter, const sector_t *&bottomsector,
-                     const sector_t *&topsector);
+                     const sector_t *&topsector, UnstuckCheck unstuckCheck);
 
-bool P_CheckPosition(Mobj *thing, fixed_t x, fixed_t y, PODCollection<line_t *> *pushhit = nullptr);
+bool P_CheckPosition(Mobj *thing, fixed_t x, fixed_t y, PODCollection<line_t *> *pushhit = nullptr,
+                     UnstuckCheck unstuckCheck = UnstuckCheck::escape);
+bool P_CheckWrap3DMidTexBlock(const line_t &line, const Mobj &mobj);
 bool P_CheckLineBlocksThing(line_t *ld, const linkoffset_t *link, PODCollection<line_t *> *pushhit, bool &output);
 
 //
@@ -237,6 +255,9 @@ struct zrefs_t
     // clipping pass (map architecture + 3d sides).
     fixed_t passfloor;
     fixed_t passceil;
+
+    // killough 8/1/98: Highest touched floor
+    const line_t *floorline;
 };
 
 //
@@ -293,7 +314,7 @@ struct doom_mapinter_t
     // so missiles don't explode against sky hack walls
     const line_t *ceilingline;
     const line_t *blockline; // killough 8/11/98: blocking linedef
-    const line_t *floorline; // killough 8/1/98: Highest touched floor
+    // printz: floorline moved to zref
 
     // TODO: equivalent blocking slopes maybe!
 
@@ -351,4 +372,3 @@ extern doom_mapinter_t *pClip; // haleyjd 04/16/10: renamed
 #endif
 
 // EOF
-

@@ -81,6 +81,8 @@ static DLListItem<edf_string_t> *edf_str_numchains[NUM_EDFSTR_CHAINS];
 static void E_AddStringToNumHash(edf_string_t *str)
 {
     int idx = str->numkey % NUM_EDFSTR_CHAINS;
+    if(idx < 0)
+        idx += NUM_EDFSTR_CHAINS;
 
     str->numlinks.insert(str, &edf_str_numchains[idx]);
 }
@@ -201,28 +203,15 @@ edf_string_t *E_GetStringForName(const char *key)
 //
 edf_string_t *E_StringForNum(int num)
 {
-    int                       keyval = num % NUM_EDFSTR_CHAINS;
-    DLListItem<edf_string_t> *cur    = edf_str_numchains[keyval];
+    int keyval = num % NUM_EDFSTR_CHAINS;
+    if(keyval < 0)
+        keyval += NUM_EDFSTR_CHAINS;
+    DLListItem<edf_string_t> *cur = edf_str_numchains[keyval];
 
     while(cur && (*cur)->numkey != num)
         cur = cur->dllNext;
 
     return cur ? cur->dllObject : nullptr;
-}
-
-//
-// E_GetStringForNum
-//
-// As above, but causes an error if the string doesn't exist.
-//
-edf_string_t *E_GetStringForNum(int num)
-{
-    edf_string_t *str = E_StringForNum(num);
-
-    if(!str)
-        I_Error("E_GetStringForNum: no such string with id #%d\n", num);
-
-    return str;
 }
 
 //

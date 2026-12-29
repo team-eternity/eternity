@@ -622,6 +622,64 @@ bool    P_RestingOnGround(const Mobj &mobj, const surface_t &floor);
 void    P_NeutralizeForRemoval(Mobj &mobj);
 fixed_t P_GetMeleeRange(const Mobj &mobj);
 
+class MobjReference : public ZoneObject
+{
+public:
+    MobjReference() = default;
+    explicit MobjReference(Mobj *mobj) { P_SetTarget(&this->mobj, mobj); }
+    MobjReference(const MobjReference &other) { P_SetTarget(&mobj, other.mobj); }
+    MobjReference(MobjReference &&other) noexcept : mobj(other.mobj) { other.mobj = nullptr; }
+    ~MobjReference() { P_ClearTarget(mobj); }
+
+    MobjReference &operator=(const MobjReference &other)
+    {
+        if(this == &other)
+        {
+            return *this;
+        }
+        P_SetTarget(&mobj, other.mobj);
+        return *this;
+    }
+
+    MobjReference &operator=(MobjReference &&other) noexcept
+    {
+        if(this == &other)
+        {
+            return *this;
+        }
+        if(mobj)
+        {
+            P_ClearTarget(mobj);
+        }
+        mobj       = other.mobj;
+        other.mobj = nullptr;
+        return *this;
+    }
+
+    MobjReference &operator=(Mobj *mobj)
+    {
+        P_SetTarget(&this->mobj, mobj);
+        return *this;
+    }
+
+    Mobj *operator->() const { return mobj; }
+
+    bool operator==(const Mobj *mobj) const { return this->mobj == mobj; }
+    bool operator==(const Mobj &mobj) const { return this->mobj == &mobj; }
+
+    Mobj *get() const { return mobj; }
+
+private:
+    Mobj *mobj = nullptr;
+};
+
+struct MobileCrossLineActivation
+{
+    line_t       *line;
+    MobjReference reference;
+    int           side;
+};
+
 //=============================================================================
 //
 // Misc. mobj flags
@@ -821,6 +879,7 @@ enum
     MIF_SKULLFLYSEE           = 0x00080000, // ioanch: when MF_SKULLFLY is set, return to seestate, not spawn
 
     MIF_NOSPEEDCAP = 0x00100000, // Don't apply MAXMOVE speed limit when thrusted
+    MIF_SCROLLING  = 0x00200000, // Object is affected by scroller / pusher / puller
 
     // these should be cleared when a thing is being raised
     MIF_CLEARRAISED = (MIF_DIEDFALLING | MIF_SCREAMED | MIF_CRASHED | MIF_SKULLFLYSEE | MIF_WIMPYDEATH),

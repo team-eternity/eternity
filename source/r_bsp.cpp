@@ -100,7 +100,7 @@ struct cliprange_t
 // have anything to do with visplanes, but it had everything to do with these
 // clip posts.
 
-#define MAXSEGS (w/2+r_numcontexts)   /* killough 1/11/98, 2/8/98 */
+#define MAXSEGS (w/2+r_numcontexts) /* killough 1/11/98, 2/8/98 */
 
 static cliprange_t *g_solidsegs = nullptr;
 
@@ -1690,8 +1690,10 @@ static void R_2S_Sloped(cmapcontext_t &cmapcontext, planecontext_t &planecontext
     else
         seg.bottomtex = 0;
 
-    seg.midtex      = 0;
-    seg.maskedtex   = !!seg.side->midtexture;
+    seg.midtex    = 0;
+    seg.maskedtex = !!seg.side->midtexture;
+
+    // seg.b_window not initialized yet; will update seg.segtextured later accordingly.
     seg.segtextured = (seg.maskedtex || seg.bottomtex || seg.toptex || seg.t_window);
 
     if(line->linedef->portal && // line->linedef->sidenum[0] != line->linedef->sidenum[1] &&
@@ -1991,8 +1993,10 @@ static void R_2S_Normal(cmapcontext_t &cmapcontext, planecontext_t &planecontext
     else
         seg.bottomtex = 0;
 
-    seg.midtex      = 0;
-    seg.maskedtex   = !!seg.side->midtexture;
+    seg.midtex    = 0;
+    seg.maskedtex = !!seg.side->midtexture;
+
+    // seg.b_window not initialized yet; will update seg.segtextured later accordingly.
     seg.segtextured = (seg.maskedtex || seg.bottomtex || seg.toptex || seg.t_window);
 
     if(line->linedef->portal && // line->linedef->sidenum[0] != line->linedef->sidenum[1] &&
@@ -2567,15 +2571,6 @@ static void R_addLine(bspcontext_t &bspcontext, cmapcontext_t &cmapcontext, plan
                                 (linedef.backsector->srf.ceiling.portal && linedef.extflags & EX_ML_UPPERPORTAL)));
     }
 
-    if(lineisportal && t1.x && t2.x && t1.x < t2.x &&
-       ((t1.y >= 0 && t1.y < NEARCLIP && t2.y / t2.x >= t1.y / t1.x) ||
-        (t2.y >= 0 && t2.y < NEARCLIP && t1.y / t1.x <= t2.y / t2.x)))
-    {
-        // handle the edge case where you're right with the nose on a portal line
-        t1.y = t2.y = NEARCLIP;
-        t1.x        = -(t2.x = 10 * FRACUNIT); // some large enough value
-    }
-
     // Use these to prevent portal lines from being cut off by the viewport
     bool clipped     = false;
     bool markx1cover = false;
@@ -2588,7 +2583,9 @@ static void R_addLine(bspcontext_t &bspcontext, cmapcontext_t &cmapcontext, plan
 
         // Simple reject for lines entirely behind the view plane.
         if(t2.y < NEARCLIP)
+        {
             return;
+        }
 
         movey  = NEARCLIP - t1.y;
         t1.x  += (move = movey * ((t2.x - t1.x) / (t2.y - t1.y)));

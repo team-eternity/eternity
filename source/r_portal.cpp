@@ -33,6 +33,7 @@
 #include "e_things.h"
 #include "m_bbox.h"
 #include "m_collection.h"
+#include "m_utils.h"
 #include "p_setup.h"
 #include "p_spec.h"
 #include "r_bsp.h"
@@ -1785,8 +1786,8 @@ static void R_findPairPortalLines(line_t &line)
     R_applyPortalTransformTo(line.portal, tv1.x, tv1.y, true);
     R_applyPortalTransformTo(line.portal, tv2.x, tv2.y, true);
     // Do a blockmap search
-    int bx = (tv1.x - bmaporgx) >> MAPBLOCKSHIFT;
-    int by = (tv1.y - bmaporgy) >> MAPBLOCKSHIFT;
+    int bx = P_toBlockX(tv1.x);
+    int by = P_toBlockY(tv1.y);
     if(bx < 0 || bx >= bmapwidth || by < 0 || by >= bmapheight)
         return; // sanity check
 

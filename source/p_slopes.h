@@ -26,6 +26,7 @@
 
 #include "m_surf.h"
 
+class UDMFSetupSettings;
 struct line_t;
 struct pslope_t;
 struct rendersector_t;
@@ -57,6 +58,7 @@ fixed_t P_GetSlopedSectorCeilingDelta(const rendersector_t &sector, const pslope
 fixed_t P_GetSlopedSectorBaseDelta(const rendersector_t &sector, surf_e surf, const pslope_t *slope);
 
 void P_PostProcessSlopes();
+void P_PreZoneFreeMidTexExtras();
 void P_SpawnMidTexExtras();
 
 Surfaces<pslope_t *>    *P_Get3DMidTexSlopes(const line_t &line);
@@ -70,6 +72,8 @@ void P_MakeLineNormal(line_t *line);
 // Creates one or more slopes based on the given line type and front/back
 // sectors.
 void P_SpawnSlope_Line(int linenum, int staticFn);
+void P_SpawnSectorPlaneEquationSlopes(const UDMFSetupSettings &setupSettings);
+void P_SpawnVertexSlopes(const UDMFSetupSettings &setupSettings);
 
 //
 // P_CopySectorSlope

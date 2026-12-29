@@ -224,6 +224,21 @@ extern linetracer_t trace;
 void P_RefreshSpriteTouchingSectorList(Mobj *mo, fixed_t prevSpriteRadius);
 void P_CheckSpriteTouchingSectorLists();
 
+inline static int P_toBlockX(fixed_t gamecoord)
+{
+    extern fixed_t bmaporgx;
+    extern int     demo_version;
+    return demo_version >= 407 ? static_cast<int>((static_cast<int64_t>(gamecoord) - bmaporgx) >> MAPBLOCKSHIFT) :
+                                 static_cast<int>((static_cast<uint32_t>(gamecoord) - bmaporgx) >> MAPBLOCKSHIFT);
+}
+inline static int P_toBlockY(fixed_t gamecoord)
+{
+    extern fixed_t bmaporgy;
+    extern int     demo_version;
+    return demo_version >= 407 ? static_cast<int>((static_cast<int64_t>(gamecoord) - bmaporgy) >> MAPBLOCKSHIFT) :
+                                 static_cast<int>((static_cast<uint32_t>(gamecoord) - bmaporgy) >> MAPBLOCKSHIFT);
+}
+
 #endif // __P_MAPUTL__
 
 //----------------------------------------------------------------------------

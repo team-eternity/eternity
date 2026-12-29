@@ -556,6 +556,16 @@ void A_BouncingBFG(actionargs_t *actionargs)
         // spawn new bfg
         // haleyjd: can't use P_SpawnMissile here
         newmo = P_SpawnMobj(mo->x, mo->y, mo->z, E_SafeThingType(MT_BFG));
+
+        if(!newmo->info->speed)
+        {
+            doom_warningf("A_BouncingBFG: division by zero");
+            newmo->remove();
+            mo->remove();
+
+            return;
+        }
+
         S_StartSound(newmo, newmo->info->seesound);
         P_SetTarget<Mobj>(&newmo->target, mo->target); // pass on the player
 
