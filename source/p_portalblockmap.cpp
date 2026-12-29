@@ -27,6 +27,7 @@
 #include "z_zone.h"
 #include "doomstat.h"
 #include "e_exdata.h"
+#include "m_utils.h"
 #include "p_maputl.h"
 #include "p_portalblockmap.h"
 #include "p_setup.h"
@@ -65,9 +66,11 @@ void PortalBlockmap::mapInit()
         if(*list >= 0 && *list < numlines)
             continue;
         // We found an empty block now. Just get the sector from the centre.
-        const sector_t &sector = *R_PointInSubsector(bmaporgx + i % bmapwidth * MAPBLOCKSIZE + MAPBLOCKSIZE / 2,
-                                                     bmaporgy + i / bmapwidth * MAPBLOCKSIZE + MAPBLOCKSIZE / 2)
-                                      ->sector;
+        const sector_t &sector =
+            *R_PointInSubsector(
+                 static_cast<fixed_t>(bmaporgx + static_cast<int64_t>(i) % bmapwidth * MAPBLOCKSIZE + MAPBLOCKSIZE / 2),
+                 static_cast<fixed_t>(bmaporgy + static_cast<int64_t>(i) / bmapwidth * MAPBLOCKSIZE + MAPBLOCKSIZE / 2))
+                 ->sector;
         checkLinkSector(sector, sector.srf.floor.portal, surf_floor, i);
         checkLinkSector(sector, sector.srf.ceiling.portal, surf_ceil, i);
     }

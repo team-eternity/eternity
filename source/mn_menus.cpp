@@ -294,9 +294,24 @@ void MN_QuitDoom()
     int         quitmsgnum;
     char        quitmsg[128];
     const char *source;
-    const char *str = DEH_String("QUITMSG");
+    const char *str        = DEH_String("QUITMSG");
+    const char *others[15] = { QUITMSG,
+                               DEH_String("QUITMSG1"),
+                               DEH_String("QUITMSG2"),
+                               DEH_String("QUITMSG3"),
+                               DEH_String("QUITMSG4"),
+                               DEH_String("QUITMSG5"),
+                               DEH_String("QUITMSG6"),
+                               DEH_String("QUITMSG7"),
+                               DEH_String("QUITMSG8"),
+                               DEH_String("QUITMSG9"),
+                               DEH_String("QUITMSG10"),
+                               DEH_String("QUITMSG11"),
+                               DEH_String("QUITMSG12"),
+                               DEH_String("QUITMSG13"),
+                               DEH_String("QUITMSG14") };
 
-    quitmsgnum = M_Random() % 14;
+    quitmsgnum = M_Random() % 15;
 
     // sf: use QUITMSG if it has been replaced in a dehacked file
 
@@ -305,7 +320,7 @@ void MN_QuitDoom()
     else if(GameModeInfo->type == Game_Heretic) // haleyjd: heretic support
         source = HTICQUITMSG;
     else // normal doom messages
-        source = endmsg[quitmsgnum];
+        source = others[quitmsgnum];
 
     psnprintf(quitmsg, sizeof(quitmsg), "%s\n\n%s", source, DEH_String("DOSY"));
 
@@ -1187,10 +1202,13 @@ void MN_PlayerDrawer()
     if(!(menu_player.menuitems[7].flags & MENUITEM_POSINIT))
         return;
 
-    sprdef = &sprites[players[consoleplayer].skin->sprite];
+    const spritenum_t skinSpriteNum = players[consoleplayer].skin->sprite;
+    if(skinSpriteNum < 0 || skinSpriteNum >= numsprites)
+        return;
+    sprdef = &sprites[skinSpriteNum];
 
     // haleyjd 08/15/02
-    if(!(sprdef->spriteframes))
+    if(!(sprdef->spriteframes) || sprdef->numframes <= 0)
         return;
 
     sprframe = &sprdef->spriteframes[0];
@@ -1624,6 +1642,7 @@ static menuitem_t mn_video_items[] = {
     { it_gap,      nullptr,                  nullptr,             nullptr   },
     { it_info,     "Display Properties",     nullptr,             nullptr   },
     { it_toggle,   "Favorite screen mode",   "mn_favscreentype",  nullptr   },
+    { it_toggle,   "Renderer threads",       "r_numcontexts",     nullptr   },
     { it_toggle,   "Display number",         "displaynum",        nullptr   },
     { it_toggle,   "Vertical sync",          "v_retrace",         nullptr   },
     { it_slider,   "Gamma correction",       "gamma",             nullptr   },
@@ -1654,7 +1673,6 @@ static menuitem_t mn_sysvideo_items[] = {
     { it_gap,      nullptr,                   nullptr,          nullptr   },
     { it_info,     "Rendering",               nullptr,          nullptr   },
     { it_slider,   "Screen size",             "screensize",     nullptr   },
-    { it_toggle,   "Renderer threads",        "r_numcontexts",  nullptr   },
     { it_toggle,   "HOM detector flashes",    "r_homflash",     nullptr   },
     { it_toggle,   "Translucency",            "r_trans",        nullptr   },
     { it_variable, "Opacity percentage",      "r_tranpct",      nullptr   },
@@ -1701,9 +1719,13 @@ static void MN_SysVideoModeDrawer()
     if(!(menu_sysvideo.menuitems[5].flags & MENUITEM_POSINIT))
         return;
 
-    sprdef = &sprites[states[frame]->sprite];
+    const spritenum_t testSpriteNum = states[frame]->sprite;
+
+    if(testSpriteNum < 0 || testSpriteNum >= numsprites)
+        return;
+    sprdef = &sprites[testSpriteNum];
     // haleyjd 08/15/02
-    if(!(sprdef->spriteframes))
+    if(!(sprdef->spriteframes) || sprdef->numframes <= 0)
         return;
     sprframe = &sprdef->spriteframes[0];
     lump     = sprframe->lump[0];
@@ -2914,20 +2936,21 @@ static menuitem_t mn_compat1_items[] = {
 };
 
 static menuitem_t mn_compat2_items[] = {
-    { it_title,  "Compatibility",                       nullptr,           "m_compat", 0                 },
-    { it_gap,    nullptr,                               nullptr,           nullptr,    0                 },
-    { it_info,   "Simulation",                          nullptr,           nullptr,    MENUITEM_CENTERED },
-    { it_toggle, "Actors get stuck over dropoffs",      "comp_dropoff",    nullptr,    0                 },
-    { it_toggle, "Actors never fall off ledges",        "comp_falloff",    nullptr,    0                 },
-    { it_toggle, "Spawncubes telefrag on MAP30 only",   "comp_telefrag",   nullptr,    0                 },
-    { it_toggle, "Monsters can respawn outside map",    "comp_respawnfix", nullptr,    0                 },
-    { it_toggle, "Disable terrain types",               "comp_terrain",    nullptr,    0                 },
-    { it_toggle, "Disable falling damage",              "comp_fallingdmg", nullptr,    0                 },
-    { it_toggle, "Actors have infinite height",         "comp_overunder",  nullptr,    0                 },
-    { it_toggle, "Doom actor heights are inaccurate",   "comp_theights",   nullptr,    0                 },
-    { it_toggle, "Bullets never hit floors & ceilings", "comp_planeshoot", nullptr,    0                 },
-    { it_toggle, "Respawns are sometimes silent in DM", "comp_ninja",      nullptr,    0                 },
-    { it_end,    nullptr,                               nullptr,           nullptr,    0                 }
+    { it_title,  "Compatibility",                       nullptr,               "m_compat", 0                 },
+    { it_gap,    nullptr,                               nullptr,               nullptr,    0                 },
+    { it_info,   "Simulation",                          nullptr,               nullptr,    MENUITEM_CENTERED },
+    { it_toggle, "Actors get stuck over dropoffs",      "comp_dropoff",        nullptr,    0                 },
+    { it_toggle, "Actors never fall off ledges",        "comp_falloff",        nullptr,    0                 },
+    { it_toggle, "Spawncubes telefrag on MAP30 only",   "comp_telefrag",       nullptr,    0                 },
+    { it_toggle, "Monsters can respawn outside map",    "comp_respawnfix",     nullptr,    0                 },
+    { it_toggle, "Disable terrain types",               "comp_terrain",        nullptr,    0                 },
+    { it_toggle, "Disable falling damage",              "comp_fallingdmg",     nullptr,    0                 },
+    { it_toggle, "Actors have infinite height",         "comp_overunder",      nullptr,    0                 },
+    { it_toggle, "Doom actor heights are inaccurate",   "comp_theights",       nullptr,    0                 },
+    { it_toggle, "Bullets never hit floors & ceilings", "comp_planeshoot",     nullptr,    0                 },
+    { it_toggle, "Respawns are sometimes silent in DM", "comp_ninja",          nullptr,    0                 },
+    { it_toggle, "Voodoo dolls may move too slowly",    "comp_voodooscroller", nullptr,    0                 },
+    { it_end,    nullptr,                               nullptr,               nullptr,    0                 }
 };
 
 static menuitem_t mn_compat3_items[] = {

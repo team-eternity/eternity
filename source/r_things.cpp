@@ -42,6 +42,7 @@
 #include "m_bbox.h"
 #include "m_compare.h"
 #include "m_swap.h"
+#include "m_utils.h"
 #include "p_chase.h"
 #include "p_info.h"
 #include "p_maputl.h" // ioanch 20160125
@@ -80,8 +81,8 @@ extern int global_cmap_index; // haleyjd: NGCS
 //
 // Defines
 
-static constexpr fixed_t MINZ        = FRACUNIT * 4;
-static constexpr int     BASEYCENTER = 100;
+// static constexpr fixed_t MINZ        = FRACUNIT * 4;
+static constexpr int BASEYCENTER = 100;
 
 inline static bool IS_FULLBRIGHT(const Mobj *const actor)
 {
@@ -776,10 +777,11 @@ inline static void R_drawNewMaskedColumnThreadSafe(const R_ColumnFunc colfunc, c
     const byte *const localstart = tex->bufferdata + tcol->ptroff;
     const byte *const last       = localstart + tcol->len;
 
-    const fixed_t     srcfrac  = column.texmid + int((column.y1 - view.ycenter + 1) * column.step);
-    const int         count    = column.y2 - column.y1 + 1;
-    const fixed_t     lastfrac = srcfrac + column.step * count;
-    const byte *const lastdraw = localstart + (lastfrac >> FRACBITS);
+    const fixed_t     srcfrac    = column.texmid + int((column.y1 - view.ycenter + 1) * column.step);
+    const int         count      = column.y2 - column.y1 + 1;
+    const fixed_t     lastfrac   = srcfrac + column.step * count;
+    const byte *const lastdraw   = localstart + (lastfrac >> FRACBITS);
+    const int         origheight = column.texheight;
 
     if(lastdraw == last && last < texend && last > tex->bufferdata && column.y2)
     {
@@ -792,7 +794,7 @@ inline static void R_drawNewMaskedColumnThreadSafe(const R_ColumnFunc colfunc, c
 
         column.y1        = orig;
         column.source    = localstart;
-        column.texheight = 0;
+        column.texheight = origheight;
 
         column.y2 -= 1;
     }
@@ -808,7 +810,7 @@ inline static void R_drawNewMaskedColumnThreadSafe(const R_ColumnFunc colfunc, c
 
         column.y2        = orig;
         column.source    = localstart;
-        column.texheight = 0;
+        column.texheight = origheight;
 
         column.y1 += 1;
     }
@@ -851,29 +853,31 @@ inline static void R_drawNewMaskedColumnSingleThread(
 #endif
 
 //
-// R_DrawNewMaskedColumn
+// The heart of R_DrawNewMaskedColumn, split out as wrapped columns iterate over this function multiple times.
 //
-void R_DrawNewMaskedColumn(const R_ColumnFunc colfunc, cb_column_t &column, const cb_maskedcolumn_t &maskedcolumn,
-                           const texture_t *const tex, const texcol_t *tcol, const float *const mfloorclip,
-                           const float *const mceilingclip, const float skew)
+static void R_drawSingleMaskedColumn(const R_ColumnFunc colfunc, cb_column_t &column,
+                                     const cb_maskedcolumn_t &maskedcolumn, const texture_t *const tex,
+                                     const texcol_t *tcol, const float mfloorclip, const float mceilingclip,
+                                     const float skew, const float offset)
 {
-    float         y1, y2;
-    const fixed_t basetexturemid = column.texmid;
 
-    column.texheight = 0; // killough 11/98
+    const fixed_t basetexturemid = column.texmid;
 
     while(tcol)
     {
         // calculate unclipped screen coordinates for post
-        y1 = maskedcolumn.ytop + (maskedcolumn.scale * (tcol->yoff - skew));
-        y2 = y1 + (maskedcolumn.scale * tcol->len) - 1;
+        const float ty1 = maskedcolumn.ytop + (maskedcolumn.scale * (tcol->yoff - skew)) - offset;
+        const float ty2 = ty1 + (maskedcolumn.scale * tcol->len);
 
-        column.y1 = (int)((y1 < mceilingclip[column.x] ? mceilingclip[column.x] : y1));
-        column.y2 = (int)((y2 > mfloorclip[column.x] ? mfloorclip[column.x] : y2));
+        const float y1 = emin(ty1, ty2);
+        const float y2 = emax(ty1, ty2) - 1;
+
+        column.y1 = (int)((y1 < mceilingclip ? mceilingclip : y1));
+        column.y2 = (int)((y2 > mfloorclip ? mfloorclip : y2));
 
         // killough 3/2/98, 3/27/98: Failsafe against overflow/crash:
-        // ioanch 20250719: prevent columns just above screen (but still not supposed to be seen) from trying to render.
-        // This might fix occasional crashes.
+        // ioanch 20250719: prevent columns just above screen (but still not supposed to be seen) from trying to
+        // render. This might fix occasional crashes.
         if(column.y1 <= column.y2 && (column.y2 != 0 || y2 >= 0) && column.y2 < viewwindow.height)
         {
             column.source = tex->bufferdata + tcol->ptroff;
@@ -886,6 +890,48 @@ void R_DrawNewMaskedColumn(const R_ColumnFunc colfunc, cb_column_t &column, cons
     }
 
     column.texmid = basetexturemid;
+}
+
+//
+// Draws a wrapped masked column, iterating as many times as is necessary.
+//
+void R_DrawNewWrappedMaskedColumn(const R_ColumnFunc colfunc, cb_column_t &column,
+                                  const cb_maskedcolumn_t &maskedcolumn, const texture_t *const tex,
+                                  const texcol_t *const tcol, const float mfloorclip, const float mceilingclip,
+                                  const float skew)
+{
+    const float scaledtexheight = fabsf(maskedcolumn.scale * column.texheight);
+
+    // Make sure that for negative scales the basey1 is adjusted by texture height. Needed because for negative it draws
+    // up, and the mfloorclip comparison would skip the bottom-most tile.
+    const float basey1 =
+        maskedcolumn.ytop + (maskedcolumn.scale * (tcol->yoff - skew)) - (maskedcolumn.scale < 0 ? scaledtexheight : 0);
+    float texy1 = fmodf(basey1, scaledtexheight);
+
+    // Make sure it starts from above the screen (also needed for negative scales when unpegged; this is in addition
+    // to the basey1 adjustment for negative scales.
+    if(texy1 > 0)
+        texy1 -= scaledtexheight;
+
+    while(texy1 <= mfloorclip)
+    {
+        R_drawSingleMaskedColumn(colfunc, column, maskedcolumn, tex, tcol, mfloorclip, mceilingclip, skew,
+                                 basey1 - texy1);
+
+        texy1 += scaledtexheight;
+    }
+}
+
+//
+// R_DrawNewMaskedColumn
+//
+void R_DrawNewMaskedColumn(const R_ColumnFunc colfunc, cb_column_t &column, const cb_maskedcolumn_t &maskedcolumn,
+                           const texture_t *const tex, const texcol_t *const tcol, const float mfloorclip,
+                           const float mceilingclip, const float skew)
+{
+    column.texheight = 0; // killough 11/98
+
+    R_drawSingleMaskedColumn(colfunc, column, maskedcolumn, tex, tcol, mfloorclip, mceilingclip, skew, 0.0f);
 }
 
 //
@@ -1047,8 +1093,6 @@ inline static byte R_getDrawStyle(const Mobj *const thing, int *tranmaplump)
             return VS_DRAWSTYLE_SUB;
         else if(uint16_t(thing->translucency - 1) < FRACUNIT - 1)
             return VS_DRAWSTYLE_ALPHA;
-        else if(thing->flags & MF_TRANSLUCENT)
-            return VS_DRAWSTYLE_TRANMAP;
         else if(thing->flags3 & MF3_GHOST)
         {
             if(rTintTableIndex != -1)
@@ -1060,6 +1104,8 @@ inline static byte R_getDrawStyle(const Mobj *const thing, int *tranmaplump)
             else
                 return VS_DRAWSTYLE_ALPHA;
         }
+        else if(thing->flags & MF_TRANSLUCENT)
+            return VS_DRAWSTYLE_TRANMAP;
     }
 
     return VS_DRAWSTYLE_NORMAL;
@@ -1268,8 +1314,7 @@ static void R_projectSprite(cmapcontext_t &cmapcontext, spritecontext_t &spritec
 
     sprdef = &sprites[thing->sprite];
 
-    if(((thing->frame & FF_FRAMEMASK) >= sprdef->numframes) || !(sprdef->spriteframes) ||
-       sprdef->spriteframes[thing->frame & FF_FRAMEMASK].rotate == -1)
+    if(R_badFrame(thing->frame & FF_FRAMEMASK, sprdef))
     {
         g_badFrameMobjs.enqueue(const_cast<Mobj *>(thing));
         return;
@@ -1425,6 +1470,10 @@ static void R_projectSprite(cmapcontext_t &cmapcontext, spritecontext_t &spritec
     // This needs to be scaled down (?) I don't get why this works...
     vis->texturemid = (fixed_t)((gzt - viewpoint.z - vis->footclip) / thing->yscale);
 
+    // printz: disable footclip on slopes because it doesn't match the slope
+    if(thing->zref.sector.floor && thing->zref.sector.floor->srf.floor.slope)
+        vis->footclip = 0;
+
     vis->patch = lump;
 
     // get light level
@@ -1547,6 +1596,8 @@ void R_AddSprites(cmapcontext_t &cmapcontext, spritecontext_t &spritecontext, Zo
         for(const msecnode_t *sectorNode = sec->touching_thinglist_by_sprites; sectorNode;
             sectorNode                   = sectorNode->m_snext)
         {
+            if(sectorNode->flags & MSN_POLYLINE)
+                continue;
             const Mobj *const thing = sectorNode->m_thing;
 
             if(R_checkAndMarkSprite(spritecontext, heap, thing))
@@ -2425,8 +2476,10 @@ void R_LinkSpriteProj(Mobj &thing)
 
     // TODO: don't link (and unlink) if DONTDRAW
     I_Assert(sprites && spritewidth && spriteoffset, "We don't have sprites defined here!");
+    if(thing.sprite < 0 || thing.sprite >= numsprites)
+        return;
     const spritedef_t &sprdef = sprites[thing.sprite];
-    if(!sprdef.numframes)
+    if(R_badFrame(thing.frame & FF_FRAMEMASK, &sprdef))
         return;
     const spriteframe_t &sprframe = sprdef.spriteframes[thing.frame & FF_FRAMEMASK];
     fixed_t              maxradius;
@@ -2481,10 +2534,14 @@ void R_LinkSpriteProj(Mobj &thing)
         bbox[BOXLEFT]   = outeritem.coord.x - maxradius;
         bbox[BOXRIGHT]  = outeritem.coord.x + maxradius;
 
-        const int bx1 = eclamp((bbox[BOXLEFT] - bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
-        const int bx2 = eclamp((bbox[BOXRIGHT] - bmaporgx) / MAPBLOCKSIZE, 0, bmapwidth - 1);
-        const int by1 = eclamp((bbox[BOXBOTTOM] - bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
-        const int by2 = eclamp((bbox[BOXTOP] - bmaporgy) / MAPBLOCKSIZE, 0, bmapheight - 1);
+        const int bx1 =
+            eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXLEFT]) - bmaporgx) / MAPBLOCKSIZE), 0, bmapwidth - 1);
+        const int bx2 = eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXRIGHT]) - bmaporgx) / MAPBLOCKSIZE), 0,
+                               bmapwidth - 1);
+        const int by1 = eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXBOTTOM]) - bmaporgy) / MAPBLOCKSIZE), 0,
+                               bmapheight - 1);
+        const int by2 =
+            eclamp(static_cast<int>((static_cast<int64_t>(bbox[BOXTOP]) - bmaporgy) / MAPBLOCKSIZE), 0, bmapheight - 1);
 
         for(int by = by1; by <= by2; ++by)
         {
@@ -2876,7 +2933,7 @@ static void R_drawParticle(const contextbounds_t &bounds, vissprite_t *vis, cons
                 {
                     bg      = bg2rgb[*dest];
                     bg      = (fg + bg) | 0x1f07c1f;
-                    *dest++ = RGB32k[0][0][bg & (bg >> 15)];
+                    *dest++ = RGB32k[bg & (bg >> 15)];
                 }
                 while(--count);
                 dest += spacing; // go to next row

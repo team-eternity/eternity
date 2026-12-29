@@ -74,7 +74,7 @@ void A_Punch(actionargs_t *actionargs)
     // haleyjd 08/05/04: use new function
     angle += P_SubRandom(pr_punchangle) << 18;
 
-    range = mbf21_demo ? player->mo->info->meleerange : MELEERANGE;
+    range = P_GetMeleeRange(*player->mo);
 
     slope = P_DoAutoAim(mo, angle, range);
 
@@ -103,7 +103,7 @@ void A_Saw(actionargs_t *actionargs)
     // haleyjd 08/05/04: use new function
     angle += P_SubRandom(pr_saw) << 18;
 
-    range = (mbf21_demo ? mo->info->meleerange : MELEERANGE) + 1;
+    range = P_GetMeleeRange(*mo) + 1;
 
     // Use meleerange + 1 so that the puff doesn't skip the flash
     slope = P_DoAutoAim(mo, angle, range);
@@ -556,6 +556,16 @@ void A_BouncingBFG(actionargs_t *actionargs)
         // spawn new bfg
         // haleyjd: can't use P_SpawnMissile here
         newmo = P_SpawnMobj(mo->x, mo->y, mo->z, E_SafeThingType(MT_BFG));
+
+        if(!newmo->info->speed)
+        {
+            doom_warningf("A_BouncingBFG: division by zero");
+            newmo->remove();
+            mo->remove();
+
+            return;
+        }
+
         S_StartSound(newmo, newmo->info->seesound);
         P_SetTarget<Mobj>(&newmo->target, mo->target); // pass on the player
 

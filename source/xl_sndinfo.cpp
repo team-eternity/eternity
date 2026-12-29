@@ -218,7 +218,7 @@ void XLSndInfoParser::doStateExpectSndLump(XLTokenizer &token)
             if((sfx = E_SoundForName(soundname.constPtr()))) // defined already?
             {
                 sfx->flags &= ~SFXF_PREFIX;
-                soundname.copyInto(sfx->name, 9);
+                soundlump.copyInto(sfx->name, 9);
             }
             else
             {

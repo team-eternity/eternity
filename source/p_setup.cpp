@@ -52,6 +52,7 @@
 #include "m_binary.h"
 #include "m_collection.h"
 #include "m_hash.h"
+#include "m_utils.h"
 #include "p_anim.h" // haleyjd: lightning
 #include "p_chase.h"
 #include "p_enemy.h"
@@ -182,6 +183,7 @@ int *blockmap; // was short -- killough
 int *blockmaplump; // was short -- killough
 
 fixed_t bmaporgx, bmaporgy; // origin of block map
+double  bmaporgxDouble, bmaporgyDouble;
 
 Mobj **blocklinks; // for thing chains
 
@@ -382,6 +384,25 @@ static void P_CalcSegLength(seg_t *lseg)
 }
 
 //
+// R_DynaSegOffset
+//
+// Computes the offset value of the seg relative to its parent linedef.
+// Not terribly fast.
+// Derived from BSP 5.2 SplitDist routine.
+//
+// haleyjd 06/14/10: made global for map loading in p_setup.c and added
+//                   side parameter.
+// ioanch: made it local again, because dynasegs will use different coordinates for interpolation.
+//
+static void R_calcSegOffset(seg_t *lseg, const line_t *line, int side)
+{
+    float dx = (side ? line->v2->fx : line->v1->fx) - lseg->v1->fx;
+    float dy = (side ? line->v2->fy : line->v1->fy) - lseg->v1->fy;
+
+    lseg->offset = sqrtf(dx * dx + dy * dy);
+}
+
+//
 // P_LoadSegs
 //
 // killough 5/3/98: reformatted, cleaned up
@@ -420,6 +441,8 @@ static void P_LoadSegs(int lump)
             level_error = "Seg line side number out of range";
             return;
         }
+
+        R_calcSegOffset(li, ldef, side);
 
         li->frontside   = side == 0;
         li->sidedef     = &sides[ldef->sidenum[side]];
@@ -493,6 +516,8 @@ static void P_LoadSegs_V4(int lump)
             Z_Free(data);
             return;
         }
+
+        R_calcSegOffset(li, ldef, side);
 
         li->frontside   = side == 0;
         li->sidedef     = &sides[ldef->sidenum[side]];
@@ -735,15 +760,15 @@ static void P_createSectorInterps()
 
     for(int i = 0; i < numsectors; i++)
     {
-        sectorinterps[i].prevfloorheight    = sectors[i].srf.floor.height;
-        sectorinterps[i].prevceilingheight  = sectors[i].srf.ceiling.height;
-        sectorinterps[i].prevfloorheightf   = sectors[i].srf.floor.heightf;
-        sectorinterps[i].prevceilingheightf = sectors[i].srf.ceiling.heightf;
+        sectorinterps[i].prevheight.floor    = sectors[i].srf.floor.height;
+        sectorinterps[i].prevheight.ceiling  = sectors[i].srf.ceiling.height;
+        sectorinterps[i].prevheightf.floor   = sectors[i].srf.floor.heightf;
+        sectorinterps[i].prevheightf.ceiling = sectors[i].srf.ceiling.heightf;
 
         if(sectors[i].srf.floor.slope)
-            sectorinterps[i].prevfloorslopezf = sectors[i].srf.floor.slope->of.z;
+            sectorinterps[i].prevslopezf.floor = sectors[i].srf.floor.slope->of.z;
         if(sectors[i].srf.ceiling.slope)
-            sectorinterps[i].prevceilingslopezf = sectors[i].srf.ceiling.slope->of.z;
+            sectorinterps[i].prevslopezf.ceiling = sectors[i].srf.ceiling.slope->of.z;
     }
 }
 
@@ -1184,25 +1209,6 @@ struct mapnode_znod_t
     // If NF_SUBSECTOR its a subsector, else it's a node of another subtree.
     int32_t children[2];
 };
-
-//
-// R_DynaSegOffset
-//
-// Computes the offset value of the seg relative to its parent linedef.
-// Not terribly fast.
-// Derived from BSP 5.2 SplitDist routine.
-//
-// haleyjd 06/14/10: made global for map loading in p_setup.c and added
-//                   side parameter.
-// ioanch: made it local again, because dynasegs will use different coordinates for interpolation.
-//
-static void R_calcSegOffset(seg_t *lseg, const line_t *line, int side)
-{
-    float dx = (side ? line->v2->fx : line->v1->fx) - lseg->v1->fx;
-    float dy = (side ? line->v2->fy : line->v1->fy) - lseg->v1->fy;
-
-    lseg->offset = sqrtf(dx * dx + dy * dy);
-}
 
 //
 // P_LoadZSegs
@@ -2213,6 +2219,13 @@ static void P_LoadSideDefs2(int lumpnum)
         sd->offset_base_x = GetBinaryWord(data) << FRACBITS;
         sd->offset_base_y = GetBinaryWord(data) << FRACBITS;
 
+        sd->scale_top_x    = FRACUNIT;
+        sd->scale_top_y    = FRACUNIT;
+        sd->scale_bottom_x = FRACUNIT;
+        sd->scale_bottom_y = FRACUNIT;
+        sd->scale_mid_x    = FRACUNIT;
+        sd->scale_mid_y    = FRACUNIT;
+
         // haleyjd 05/26/10: read texture names into buffers
         GetBinaryString(data, toptexture, 8);
         GetBinaryString(data, bottomtexture, 8);
@@ -2585,6 +2598,9 @@ static void P_CreateBlockMap()
     bmapwidth  = ((maxx - minx) >> MAPBTOFRAC) + 1;
     bmapheight = ((maxy - miny) >> MAPBTOFRAC) + 1;
 
+    bmaporgxDouble = M_FixedToDouble(bmaporgx);
+    bmaporgyDouble = M_FixedToDouble(bmaporgy);
+
     // Compute blockmap, which is stored as a 2d array of variable-sized
     // lists.
     //
@@ -2861,6 +2877,9 @@ static void P_LoadBlockMap(int lump)
         bmapwidth  = blockmaplump[2];
         bmapheight = blockmaplump[3];
 
+        bmaporgxDouble = M_FixedToDouble(bmaporgx);
+        bmaporgyDouble = M_FixedToDouble(bmaporgy);
+
         // haleyjd 03/04/10: check for blockmap problems
         if(!(demo_compatibility || P_VerifyBlockMap(count)))
         {
@@ -2978,19 +2997,19 @@ static void P_GroupLines()
         sector->csoundorg = sector->soundorg;
 
         // adjust bounding box to map blocks
-        block                    = (sector->blockbox[BOXTOP] - bmaporgy + MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                    = P_toBlockY(sector->blockbox[BOXTOP] + MAXRADIUS);
         block                    = block >= bmapheight ? bmapheight - 1 : block;
         sector->blockbox[BOXTOP] = block;
 
-        block                       = (sector->blockbox[BOXBOTTOM] - bmaporgy - MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                       = P_toBlockY(sector->blockbox[BOXBOTTOM] - MAXRADIUS);
         block                       = block < 0 ? 0 : block;
         sector->blockbox[BOXBOTTOM] = block;
 
-        block                      = (sector->blockbox[BOXRIGHT] - bmaporgx + MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                      = P_toBlockX(sector->blockbox[BOXRIGHT] + MAXRADIUS);
         block                      = block >= bmapwidth ? bmapwidth - 1 : block;
         sector->blockbox[BOXRIGHT] = block;
 
-        block                     = (sector->blockbox[BOXLEFT] - bmaporgx - MAXRADIUS) >> MAPBLOCKSHIFT;
+        block                     = P_toBlockX(sector->blockbox[BOXLEFT] - MAXRADIUS);
         block                     = block < 0 ? 0 : block;
         sector->blockbox[BOXLEFT] = block;
     }
@@ -3776,7 +3795,7 @@ void P_SetupLevel(WadDirectory *dir, const char *mapname, int playermask, skill_
         }
 
         // start UDMF loading
-        udmf.loadVertices();
+        udmf.loadVertices(setupSettings);
         udmf.loadSectors(setupSettings);
     }
     else
@@ -3985,6 +4004,9 @@ void P_SetupLevel(WadDirectory *dir, const char *mapname, int playermask, skill_
         acslumpnum = setupwad->checkNumForNameNSG(LevelInfo.acsScriptLump, lumpinfo_t::ns_acs);
 
     ACS_LoadLevelScript(dir, acslumpnum);
+
+    if(LevelInfo.crouchWarning)
+        doom_printf("Level requires crouching and may not work as intended.");
 }
 
 //
@@ -4019,17 +4041,17 @@ void P_LoadOlo(void)
 {
    int lumpnum;
    char *lump;
-   
+
    if((lumpnum = W_CheckNumForName("OLO")) == -1)
       return;
-   
+
    lump = (char *)(wGlobalDir.CacheLumpNum(lumpnum, PU_CACHE));
-   
+
    if(strncmp(lump, "OLO", 3))
       return;
-   
+
    memcpy(&olo, lump, sizeof(olo_t));
-   
+
    olo_loaded = true;
 }
 #endif

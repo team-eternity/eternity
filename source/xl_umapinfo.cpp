@@ -54,6 +54,7 @@ enum class PropertyType
     setInteger,            // assign an integer number (replacing anything before it)
     setBoolean,            // true or false
     setTrue,               // only accept 'true'
+    setAllowRequire,       // only accept 'disallow', 'allow' or 'require'
     addEpisodeOrClear,     // accept three strings, or a single 'clear'
     addBossActionOrClear,  // accept <identifier>, <int>, <int> or 'clear'
 };
@@ -287,6 +288,10 @@ bool XLUMapInfoParser::doStateExpectValue(XLTokenizer &tokenizer)
     case PropertyType::setTrue: //
         error = valueIndex >= 1 || type != XLTokenizer::TOKEN_KEYWORD || value.strCaseCmp("true");
         break;
+    case PropertyType::setAllowRequire: //
+        error = valueIndex >= 1 || type != XLTokenizer::TOKEN_KEYWORD ||
+                (value.strCaseCmp("disallow") && value.strCaseCmp("allow") && value.strCaseCmp("require"));
+        break;
     case PropertyType::addEpisodeOrClear: //
         error = (gotClear && valueIndex >= 1) || (valueIndex >= 1 && type != XLTokenizer::TOKEN_STRING) ||
                 valueIndex >= 3 || (valueIndex == 0 && type != XLTokenizer::TOKEN_STRING && value.strCaseCmp("clear"));
@@ -344,6 +349,11 @@ bool XLUMapInfoParser::doStateExpectValue(XLTokenizer &tokenizer)
         break;
     case PropertyType::setTrue: //
         curInfo->setInt(key.constPtr(), XL_UMAPINFO_SPECVAL_TRUE);
+        break;
+    case PropertyType::setAllowRequire: //
+        curInfo->setInt(key.constPtr(), !value.strCaseCmp("disallow") ? XL_UMAPINFO_SPECVAL_FALSE :
+                                        !value.strCaseCmp("allow")    ? XL_UMAPINFO_SPECVAL_TRUE :
+                                                                        XL_UMAPINFO_SPECVAL_TRUE_STRONG);
         break;
     case PropertyType::addEpisodeOrClear: //
         if(!valueIndex)
@@ -493,6 +503,7 @@ static void XL_initRules()
     };
 
     addRule("author", PropertyType::setString);
+    addRule("crouching", PropertyType::setAllowRequire);
     addRule("levelname", PropertyType::setString);
     addRule("label", PropertyType::setStringOrClear);
     addRule("levelpic", PropertyType::setString);
@@ -503,15 +514,19 @@ static void XL_initRules()
     addRule("exitpic", PropertyType::setString);
     addRule("enterpic", PropertyType::setString);
     addRule("partime", PropertyType::setInteger);
+    addRule("enddemon", PropertyType::setBoolean);
     addRule("endgame", PropertyType::setBoolean);
+    addRule("endpalette", PropertyType::setString);
     addRule("endpic", PropertyType::setString);
-    addRule("endbunny", PropertyType::setTrue);
-    addRule("endcast", PropertyType::setTrue);
+    addRule("endbunny", PropertyType::setBoolean);
+    addRule("endcast", PropertyType::setBoolean);
+    addRule("freeaim", PropertyType::setAllowRequire);
     addRule("nointermission", PropertyType::setBoolean);
     addRule("intertext", PropertyType::setMultiStringOrClear);
     addRule("intertextsecret", PropertyType::setMultiStringOrClear);
     addRule("interbackdrop", PropertyType::setString);
     addRule("intermusic", PropertyType::setString);
+    addRule("jumping", PropertyType::setAllowRequire);
     addRule("episode", PropertyType::addEpisodeOrClear);
     addRule("bossaction", PropertyType::addBossActionOrClear);
 }
@@ -552,6 +567,10 @@ void XL_BuildInterUMapInfo()
         str = level->getString("exitpic", nullptr);
         if(str)
             info.exitpic = str;
+
+        str = level->getString("author", nullptr);
+        if(str)
+            info.creator = str;
     }
 }
 
@@ -563,7 +582,7 @@ void XL_BuildUMapInfoEpisodes()
     XLEpisodeReplacement replacement;
     if(replacement.isDisabled())
         return;
-    
+
     struct episodeinfo_t
     {
         const char *patch;
@@ -621,8 +640,8 @@ void XL_BuildUMapInfoEpisodes()
         }
     }
     // Now we have the items
-    // Cut them off to 8 (UMAPINFO limit)
-    replacement.cap(8);
+    // Cut them off to 10 (UMAPINFO limit since v2.3; previously it was 8)
+    replacement.cap(10);
 
     // Destructor will finish setting it up (or not if nothing changed)
 }

@@ -29,6 +29,7 @@
 #include "ev_specials.h"
 #include "m_bbox.h"
 #include "m_intmap.h"
+#include "m_utils.h"
 #include "p_chase.h"
 #include "polyobj.h"
 #include "p_portal.h"
@@ -576,16 +577,16 @@ static void P_findSectorNeighborsViaSurfacePortal(const sector_t &source, const 
 
     // Now convert it to blockmap
     int blockbox[4];
-    blockbox[BOXLEFT] = (bbox[BOXLEFT] - bmaporgx) >> MAPBLOCKSHIFT;
+    blockbox[BOXLEFT] = P_toBlockX(bbox[BOXLEFT]);
     if(blockbox[BOXLEFT] < 0)
         blockbox[BOXLEFT] = 0;
-    blockbox[BOXBOTTOM] = (bbox[BOXBOTTOM] - bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXBOTTOM] = P_toBlockY(bbox[BOXBOTTOM]);
     if(blockbox[BOXBOTTOM] < 0)
         blockbox[BOXBOTTOM] = 0;
-    blockbox[BOXRIGHT] = (bbox[BOXRIGHT] - bmaporgx) >> MAPBLOCKSHIFT;
+    blockbox[BOXRIGHT] = P_toBlockX(bbox[BOXRIGHT]);
     if(blockbox[BOXRIGHT] >= bmapwidth)
         blockbox[BOXRIGHT] = bmapwidth - 1;
-    blockbox[BOXTOP] = (bbox[BOXTOP] - bmaporgy) >> MAPBLOCKSHIFT;
+    blockbox[BOXTOP] = P_toBlockY(bbox[BOXTOP]);
     if(blockbox[BOXTOP] >= bmapheight)
         blockbox[BOXTOP] = bmapheight - 1;
 
@@ -764,9 +765,12 @@ static void P_buildPortalMap()
             {
                 // ioanch: in case of no lines in blockmap, determine the sector
                 // by looking in the centre
-                const sector_t *sector = R_PointInSubsector(::bmaporgx + (x << MAPBLOCKSHIFT) + (MAPBLOCKSHIFT / 2),
-                                                            ::bmaporgy + (y << MAPBLOCKSHIFT) + (MAPBLOCKSHIFT / 2))
-                                             ->sector;
+                const sector_t *sector =
+                    R_PointInSubsector(static_cast<fixed_t>(::bmaporgx + (static_cast<int64_t>(x) << MAPBLOCKSHIFT) +
+                                                            (MAPBLOCKSIZE / 2)),
+                                       static_cast<fixed_t>(::bmaporgy + (static_cast<int64_t>(y) << MAPBLOCKSHIFT) +
+                                                            (MAPBLOCKSIZE / 2)))
+                        ->sector;
 
                 if(sector->srf.ceiling.portal && sector->srf.ceiling.portal->type == R_LINKED)
                 {
@@ -1395,6 +1399,11 @@ fixed_t P_PortalZ(const surface_t &surface)
     return !surface.portal || surface.portal->type != R_LINKED || surface.pflags & PF_ATTACHEDPORTAL ?
                surface.height :
                surface.portal->data.link.planez;
+}
+
+fixed_t P_PortalOrSurfZ(const surface_t &surface, v2fixed_t pos)
+{
+    return surface.pflags & PS_PASSABLE ? P_PortalZ(surface, pos.x, pos.y) : surface.getZAt(pos);
 }
 
 //

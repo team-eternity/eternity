@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -26,11 +26,11 @@
 #include "c_io.h"
 #include "c_runcmd.h"
 #include "d_gi.h"
-#include "d_io.h"
 #include "d_dehtbl.h"
+#include "m_collection.h"
+#include "m_compare.h"
 #include "mn_engin.h"
 #include "v_misc.h"
-#include "v_video.h"
 
 #define NEED_EDF_DEFINITIONS
 
@@ -198,14 +198,30 @@ static void MN_InitDynamicMenu(menu_t *newMenu, menuitem_t *items, const char *p
     newMenu->selected  = firstitem;
     newMenu->flags     = flags;
 
+    // No need to go more complex with "visited" data structures.
+    PODCollection<const menu_t *> visited;
+
+    auto isVisited = [&visited](const menu_t *menu) {
+        for(const menu_t *listedMenu : visited)
+            if(listedMenu == menu)
+                return true;
+        return false;
+    };
+
+    auto visit = [&visited](const menu_t *menu) { visited.add(menu); };
+
     // if this menu has a previous page...
     if(newMenu->prevpage)
     {
         menu_t *curpage = newMenu;
+        visit(curpage);
 
         // go back through the pages until we find a menu that has no prevpage
-        while(curpage->prevpage)
+        while(curpage->prevpage && !isVisited(curpage->prevpage))
+        {
             curpage = curpage->prevpage;
+            visit(curpage);
+        }
 
         // the menu we have found is the root page of this menu
         newMenu->rootpage = curpage;
@@ -220,11 +236,11 @@ static void MN_InitDynamicMenu(menu_t *newMenu, menuitem_t *items, const char *p
 // Given an EDF menu section, returns an array of menu items.
 // Returns nullptr if an error occurs.
 //
-static menuitem_t *MN_CreateMenuItems(cfg_t *menuSec)
+static menuitem_t *MN_CreateMenuItems(cfg_t *menuSec, unsigned &itemCount)
 {
     menuitem_t  *items;
     unsigned int i;
-    unsigned int itemCount = cfg_size(menuSec, ITEM_MENU_ITEM);
+    itemCount = cfg_size(menuSec, ITEM_MENU_ITEM);
 
     // woops! menus need at least one real item.
     if(itemCount == 0)
@@ -250,8 +266,14 @@ static menuitem_t *MN_CreateMenuItems(cfg_t *menuSec)
         items[i].description    = items[i].dyndescription;
 
         // set command
+        // start with a safe empty string. Don't also set dyndata because that's for dynamic allocation.
         if((tempstr = cfg_getstr(itemSec, ITEM_MNITEM_CMD)))
             items[i].data = items[i].dyndata = estrdup(tempstr);
+        if(!items[i].data && items[i].type != it_gap && items[i].type != it_title && items[i].type != it_info)
+        {
+            E_EDFLoggedErr(3, "Missing 'cmd' entry for active item '%s' of menu '%s'\n", items[i].description,
+                           cfg_title(menuSec));
+        }
 
         // set patch
         if((tempstr = cfg_getstr(itemSec, ITEM_MNITEM_PATCH)))
@@ -319,13 +341,15 @@ static void MN_ProcessMenu(menu_t *menu, cfg_t *menuSec)
     menuitem_t  *items;
 
     // first: process items
-    if(!(items = MN_CreateMenuItems(menuSec)))
+    unsigned itemCount = 0;
+    if(!(items = MN_CreateMenuItems(menuSec, itemCount)))
         E_EDFLoggedErr(2, "MN_ProcessMenu: menu %s is empty\n", menu->name);
 
     // process integer items
-    x     = cfg_getint(menuSec, ITEM_MENU_X);
-    y     = cfg_getint(menuSec, ITEM_MENU_Y);
-    first = cfg_getint(menuSec, ITEM_MENU_FIRST);
+    x = cfg_getint(menuSec, ITEM_MENU_X);
+    y = cfg_getint(menuSec, ITEM_MENU_Y);
+    // NOTE: itemCount can't be zero here; at least 1
+    first = eclamp(cfg_getint(menuSec, ITEM_MENU_FIRST), 0, (int)itemCount - 1);
 
     // process string items
     prev = cfg_getstr(menuSec, ITEM_MENU_PREVPAGE);

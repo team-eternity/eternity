@@ -503,6 +503,8 @@ static void P_HereticCurrent(player_t *player)
     // determine what touched sector the player is standing on
     for(m = thing->touching_sectorlist; m; m = m->m_tnext)
     {
+        if(m->flags & MSN_POLYLINE)
+            continue;
         if(E_StandingOnExactly(*m->m_sector, *thing))
             break;
     }
@@ -807,7 +809,7 @@ void P_PlayerThink(player_t &player)
     }
 
     // haleyjd 04/03/05: new yshear code
-    if(!allowmlook)
+    if((!allowmlook && LevelInfo.freeAim != UMapInfoAllow::require) || LevelInfo.freeAim == UMapInfoAllow::disallow)
         player.prevpitch = player.pitch = 0;
     else
     {

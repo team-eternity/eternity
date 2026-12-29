@@ -36,6 +36,7 @@
 #include "e_ttypes.h"
 #include "g_game.h"
 #include "m_bbox.h" // ioanch 20160108: portal aware block iterator
+#include "m_compare.h"
 #include "p_enemy.h"
 #include "p_info.h"
 #include "p_inter.h"
@@ -241,14 +242,14 @@ void A_SargAttack12(actionargs_t *actionargs)
     if(!actor->target)
         return;
 
-    mod = E_ArgAsInt(actionargs->args, 0, 10);
+    mod = eclamp(E_ArgAsInt(actionargs->args, 0, 10), 1, 256);
     mul = E_ArgAsInt(actionargs->args, 1, 4);
     // ioanch: also pufftype
     const char *pufftype = E_ArgAsString(actionargs->args, 2, nullptr);
 
     A_FaceTarget(actionargs);
     damage = ((P_Random(pr_sargattack) % mod) + 1) * mul;
-    P_LineAttack(actor, actor->angle, MELEERANGE, 0, damage, pufftype);
+    P_LineAttack(actor, actor->angle, P_GetMeleeRange(*actor), 0, damage, pufftype);
 }
 
 //
@@ -495,6 +496,12 @@ void A_Tracer(actionargs_t *actionargs)
 
     if(!dest || dest->health <= 0)
         return;
+
+    if(!actor->info->speed)
+    {
+        doom_warningf("A_Tracer: division by zero");
+        return;
+    }
 
     fixed_t dx = getThingX(actor, dest);
     fixed_t dy = getThingY(actor, dest);
@@ -878,7 +885,10 @@ void A_VileAttack(actionargs_t *actionargs)
 
     // Deal initial damage and apply thrust
     P_DamageMobj(actor->target, actor, actor, initialdamage, initialdmgtype);
-    actor->target->momz = 1000 * thrustfactor / actor->target->info->mass;
+    if(actor->target->info->mass)
+        actor->target->momz = 1000 * thrustfactor / actor->target->info->mass;
+    else
+        actor->target->momz = 1000 * thrustfactor;
 
     an = actor->angle >> ANGLETOFINESHIFT;
 
@@ -1182,7 +1192,7 @@ static void A_painShootSkull(Mobj *actor, const angle_t angle, int thingType, co
     // Check for movements.
     // killough 3/15/98: don't jump over dropoffs:
 
-    if(!P_TryMove(newmobj, newmobj->x, newmobj->y, false))
+    if(!P_TryMove(newmobj, newmobj->x, newmobj->y, dropoffType_e::never))
     {
         // kill it immediately
         P_DamageMobj(newmobj, actor, actor, GOD_BREACH_DAMAGE, MOD_UNKNOWN);
@@ -1527,10 +1537,16 @@ void A_BrainSpit(actionargs_t *actionargs)
     // spawn brain missile
     newmobj = P_SpawnMissile(mo, targ, SpawnShotType, mo->z + mo->info->missileheight);
     P_SetTarget<Mobj>(&newmobj->target, targ);
-    if(!newmobj->state->tics)
+    if(!newmobj->state || !newmobj->state->tics)
     {
         newmobj->remove();
         doom_printf(FC_ERROR "BrainSpit: invalid 0 tic spawn state");
+        return;
+    }
+    if(!newmobj->momy)
+    {
+        newmobj->remove();
+        doom_warningf("BrainSpit: division by zero caused by nominal speed being too low");
         return;
     }
     newmobj->reactiontime = (int16_t)(((targ->y - mo->y) / newmobj->momy) / newmobj->state->tics);
@@ -1618,7 +1634,7 @@ void A_SpawnFly(actionargs_t *actionargs)
     // killough 8/29/98: add to appropriate thread
     newmobj->updateThinker();
 
-    if(P_LookForTargets(newmobj, true)) // killough 9/4/98
+    if(P_LookForTargets(newmobj, ANG360)) // killough 9/4/98
         P_SetMobjState(newmobj, newmobj->info->seestate);
 
     // telefrag anything in this spot
@@ -1629,4 +1645,3 @@ void A_SpawnFly(actionargs_t *actionargs)
 }
 
 // EOF
-

@@ -52,6 +52,7 @@
 #include "p_setup.h"
 #include "p_slopes.h"
 #include "p_spec.h"
+#include "polyobj.h"
 #include "r_main.h"
 #include "r_portal.h"
 #include "r_state.h"
@@ -115,6 +116,7 @@ static void P_recursiveSound(sector_t *sec, const int soundblocks, Mobj *soundta
         // NOTE: edge portals don't need any handling, because the sound propagates through the
         // expanded line opening naturally to the sector behind, after which it can propagate through
         // the sector portal.
+        // FIXME: polyobject portal lines won't be found here unless the control sector is connected.
         if(check->pflags & PS_PASSSOUND && check->frontsector == sec)
         {
             v2fixed_t mid   = { check->v1->x + check->dx / 2, check->v1->y + check->dy / 2 };
@@ -192,6 +194,7 @@ static void P_iterativeSound(sector_t *sec, const int soundblocks, Mobj *soundta
             // NOTE: edge portals don't need any handling, because the sound propagates through the
             // expanded line opening naturally to the sector behind, after which it can propagate through
             // the sector portal.
+            // FIXME: polyobject portal lines won't be found here unless the control sector is connected.
             if(check->pflags & PS_PASSSOUND && check->frontsector == sec)
             {
                 v2fixed_t mid   = { check->v1->x + check->dx / 2, check->v1->y + check->dy / 2 };
@@ -454,8 +457,11 @@ static int P_IsUnderDamage(Mobj *actor)
 
     for(seclist = actor->touching_sectorlist; seclist; seclist = seclist->m_tnext)
     {
-        if((cl = thinker_cast<CeilingThinker *>(seclist->m_sector->srf.ceiling.data)) && !cl->inStasis)
+        if(!(seclist->flags & MSN_POLYLINE) &&
+           (cl = thinker_cast<CeilingThinker *>(seclist->m_sector->srf.ceiling.data)) && !cl->inStasis)
+        {
             dir |= cl->direction;
+        }
     }
 
     return dir;
@@ -473,7 +479,7 @@ extern int      numspechit;
 //
 // Move in the current direction; returns false if the move is blocked.
 //
-int P_Move(Mobj *actor, int dropoff) // killough 9/12/98
+int P_Move(Mobj *actor, const dropoffType_e dropoff) // killough 9/12/98
 {
     fixed_t tryx, tryy, deltax, deltay;
     bool    try_ok;
@@ -530,6 +536,7 @@ int P_Move(Mobj *actor, int dropoff) // killough 9/12/98
         fixed_t                    floorz       = actor->zref.floor;
         int                        floorgroupid = actor->zref.floorgroupid;
         Surfaces<const sector_t *> sector       = actor->zref.sector;
+        Surfaces<const pslope_t *> slope        = actor->zref.slope;
         fixed_t                    ceilingz     = actor->zref.ceiling;
         fixed_t                    dropoffz     = actor->zref.dropoff;
 
@@ -546,6 +553,7 @@ int P_Move(Mobj *actor, int dropoff) // killough 9/12/98
             actor->zref.floor        = floorz;
             actor->zref.floorgroupid = floorgroupid;
             actor->zref.sector       = sector;
+            actor->zref.slope        = slope;
             actor->zref.ceiling      = ceilingz;
             actor->zref.dropoff      = dropoffz;
             P_SetThingPosition(actor);
@@ -664,8 +672,9 @@ int P_Move(Mobj *actor, int dropoff) // killough 9/12/98
 //
 bool P_SmartMove(Mobj *actor)
 {
-    Mobj *target = actor->target;
-    int   on_lift, dropoff = 0, under_damage;
+    Mobj         *target = actor->target;
+    int           on_lift, under_damage;
+    dropoffType_e dropoff = dropoffType_e::never;
 
     // killough 9/12/98: Stay on a lift if target is on one
     on_lift = !getComp(comp_staylift) && target && target->health > 0 &&
@@ -686,7 +695,7 @@ bool P_SmartMove(Mobj *actor)
        P_AproxDistance(actor->x - getTargetX(actor), actor->y - getTargetY(actor)) < FRACUNIT * 144 &&
        P_Random(pr_dropoff) < 235)
     {
-        dropoff = 2;
+        dropoff = dropoffType_e::limited;
     }
 
     if(!P_Move(actor, dropoff))
@@ -806,12 +815,14 @@ struct avoiddropoff_t
 {
     v2fixed_t       delta;
     fixed_t         floorz;
-    const sector_t *floorsector;
+    const pslope_t *floorslope;
 };
 static avoiddropoff_t avoiddropoff; // currently we change global state
 
 static bool PIT_AvoidDropoff(line_t *line, polyobj_t *po, void *context)
 {
+    if(Polyobj_IsLine(*line))
+        return true;       // ignore polyobject lines
     if(line->backsector && // Ignore one-sided linedefs
        clip.bbox[BOXRIGHT] > line->bbox[BOXLEFT] && clip.bbox[BOXLEFT] < line->bbox[BOXRIGHT] &&
        clip.bbox[BOXTOP] > line->bbox[BOXBOTTOM] && // Linedef must be contacted
@@ -831,7 +842,7 @@ static bool PIT_AvoidDropoff(line_t *line, polyobj_t *po, void *context)
         // and the other must be a tall dropoff (more than 24).
 
         bool backmatch =
-            (backslope && line->backsector == avoiddropoff.floorsector) || (!backslope && back == avoiddropoff.floorz);
+            (backslope && backslope == avoiddropoff.floorslope) || (!backslope && back == avoiddropoff.floorz);
         const surface_t &frontfloor = line->frontsector->srf.floor;
         bool             frontlow =
             (frontslope && emin(frontfloor.getZAt(i1), frontfloor.getZAt(i2)) < avoiddropoff.floorz - STEPSIZE) ||
@@ -845,8 +856,8 @@ static bool PIT_AvoidDropoff(line_t *line, polyobj_t *po, void *context)
         else
         {
             // back side dropoff
-            bool frontmatch = (frontslope && line->frontsector == avoiddropoff.floorsector) ||
-                              (!frontslope && front == avoiddropoff.floorz);
+            bool frontmatch =
+                (frontslope && frontslope == avoiddropoff.floorslope) || (!frontslope && front == avoiddropoff.floorz);
             const surface_t &backfloor = line->backsector->srf.floor;
             bool             backlow =
                 (backslope && emin(backfloor.getZAt(i1), backfloor.getZAt(i2)) < avoiddropoff.floorz - STEPSIZE) ||
@@ -873,14 +884,18 @@ static bool PIT_AvoidDropoff(line_t *line, polyobj_t *po, void *context)
 //
 static fixed_t P_AvoidDropoff(Mobj *actor)
 {
-    int yh = ((clip.bbox[BOXTOP] = actor->y + actor->radius) - bmaporgy) >> MAPBLOCKSHIFT;
-    int yl = ((clip.bbox[BOXBOTTOM] = actor->y - actor->radius) - bmaporgy) >> MAPBLOCKSHIFT;
-    int xh = ((clip.bbox[BOXRIGHT] = actor->x + actor->radius) - bmaporgx) >> MAPBLOCKSHIFT;
-    int xl = ((clip.bbox[BOXLEFT] = actor->x - actor->radius) - bmaporgx) >> MAPBLOCKSHIFT;
+    clip.bbox[BOXTOP]    = actor->y + actor->radius;
+    clip.bbox[BOXBOTTOM] = actor->y - actor->radius;
+    clip.bbox[BOXRIGHT]  = actor->x + actor->radius;
+    clip.bbox[BOXLEFT]   = actor->x - actor->radius;
+    int yh               = P_toBlockY(clip.bbox[BOXTOP]);
+    int yl               = P_toBlockY(clip.bbox[BOXBOTTOM]);
+    int xh               = P_toBlockX(clip.bbox[BOXRIGHT]);
+    int xl               = P_toBlockX(clip.bbox[BOXLEFT]);
     int bx, by;
 
-    avoiddropoff.floorz      = actor->z; // remember floor height
-    avoiddropoff.floorsector = actor->zref.sector.floor;
+    avoiddropoff.floorz     = actor->z; // remember floor height
+    avoiddropoff.floorslope = actor->zref.slope.floor;
 
     avoiddropoff.delta = {};
 
@@ -975,12 +990,10 @@ void P_NewChaseDir(Mobj *actor)
 }
 
 //
-// P_IsVisible
-//
 // killough 9/9/98: whether a target is visible to a monster
 // ioanch 20151229: made portal aware
 //
-static bool P_IsVisible(Mobj *actor, Mobj *mo, int allaround)
+static bool P_IsVisible(Mobj *actor, Mobj *mo, const angle_t fov)
 {
     if(mo->flags4 & MF4_TOTALINVISIBLE)
         return 0; // haleyjd: total invisibility!
@@ -1003,10 +1016,12 @@ static bool P_IsVisible(Mobj *actor, Mobj *mo, int allaround)
             return false;
     }
 
-    if(!allaround)
+    if(fov != ANG360)
     {
-        const angle_t an = P_PointToAngle(actor->x, actor->y, mox, moy) - actor->angle;
-        if(an > ANG90 && an < ANG270 && P_AproxDistance(mox - actor->x, moy - actor->y) > WAKEUPRANGE)
+        const angle_t halffov = fov >> 1;
+        const angle_t an      = P_PointToAngle(actor->x, actor->y, mox, moy) - actor->angle;
+        if(an > (ANG180 - halffov) && an < (ANG180 + halffov) &&
+           P_AproxDistance(mox - actor->x, moy - actor->y) > WAKEUPRANGE)
             return false;
     }
 
@@ -1036,10 +1051,8 @@ static void P_LastEnemyRoar(Mobj *actor)
         P_MakeSeeSound(actor, pr_misc); // don't affect the play sim.
 }
 
-static int current_allaround;
+static angle_t current_fov;
 
-//
-// PIT_FindTarget
 //
 // killough 9/5/98
 //
@@ -1062,7 +1075,7 @@ static bool PIT_FindTarget(Mobj *mo, void *context)
         return true;
     }
 
-    if(!P_IsVisible(actor, mo, current_allaround))
+    if(!P_IsVisible(actor, mo, current_fov))
         return true;
 
     P_SetTarget<Mobj>(&actor->lastenemy, actor->target); // Remember previous target
@@ -1123,12 +1136,10 @@ static bool P_HereticMadMelee(Mobj *actor)
 }
 
 //
-// P_LookForPlayers
-//
 // If allaround is false, only look 180 degrees in front.
 // Returns true if a player is targeted.
 //
-bool P_LookForPlayers(Mobj *actor, int allaround)
+bool P_LookForPlayers(Mobj *actor, angle_t fov)
 {
     player_t *player;
     int       stop, stopc, c;
@@ -1138,7 +1149,7 @@ bool P_LookForPlayers(Mobj *actor, int allaround)
         int anyone;
 
 #if 0
-      if(!allaround) // If you want friendly monsters not to awaken unprovoked
+      if(fov != ANG360) // If you want friendly monsters not to awaken unprovoked
          return false;
 #endif
 
@@ -1148,7 +1159,7 @@ bool P_LookForPlayers(Mobj *actor, int allaround)
             for(c = 0; c < MAXPLAYERS; ++c)
             {
                 if(playeringame[c] && players[c].playerstate == PST_LIVE &&
-                   (anyone || P_IsVisible(actor, players[c].mo, allaround)))
+                   (anyone || P_IsVisible(actor, players[c].mo, fov)))
                 {
                     P_SetTarget<Mobj>(&actor->target, players[c].mo);
 
@@ -1219,7 +1230,7 @@ bool P_LookForPlayers(Mobj *actor, int allaround)
         if(player->health <= 0)
             continue; // dead
 
-        if(unseen[actor->lastlook] || !P_IsVisible(actor, player->mo, allaround))
+        if(unseen[actor->lastlook] || !P_IsVisible(actor, player->mo, fov))
         {
             unseen[actor->lastlook] = true;
             continue;
@@ -1237,15 +1248,13 @@ bool P_LookForPlayers(Mobj *actor, int allaround)
 }
 
 //
-// P_LookForMonsters
-//
 // Friendly monsters, by Lee Killough 7/18/98
 //
 // Friendly monsters go after other monsters first, but
 // also return to owner if they cannot find any targets.
 // A marine's best friend :)  killough 7/18/98, 9/98
 //
-static bool P_LookForMonsters(Mobj *actor, int allaround)
+static bool P_LookForMonsters(Mobj *actor, angle_t fov)
 {
     Thinker *cap, *th;
 
@@ -1272,12 +1281,12 @@ static bool P_LookForMonsters(Mobj *actor, int allaround)
 
     if(cap->cnext != cap) // Empty list? bail out early
     {
-        int x = (actor->x - bmaporgx) >> MAPBLOCKSHIFT;
-        int y = (actor->y - bmaporgy) >> MAPBLOCKSHIFT;
+        int x = P_toBlockX(actor->x);
+        int y = P_toBlockY(actor->y);
         int d;
 
-        current_actor     = actor;
-        current_allaround = allaround;
+        current_actor = actor;
+        current_fov   = fov;
 
         // Search first in the immediate vicinity.
 
@@ -1331,18 +1340,14 @@ static bool P_LookForMonsters(Mobj *actor, int allaround)
 }
 
 //
-// P_LookForTargets
-//
 // killough 9/5/98: look for targets to go after, depending on kind of monster
 //
-bool P_LookForTargets(Mobj *actor, int allaround)
+bool P_LookForTargets(Mobj *actor, angle_t fov)
 {
-    return actor->flags & MF_FRIEND ? P_LookForMonsters(actor, allaround) || P_LookForPlayers(actor, allaround) :
-                                      P_LookForPlayers(actor, allaround) || P_LookForMonsters(actor, allaround);
+    return actor->flags & MF_FRIEND ? P_LookForMonsters(actor, fov) || P_LookForPlayers(actor, fov) :
+                                      P_LookForPlayers(actor, fov) || P_LookForMonsters(actor, fov);
 }
 
-//
-// P_HelpFriend
 //
 // killough 9/8/98: Help friends in danger of dying
 //
@@ -1354,8 +1359,8 @@ bool P_HelpFriend(Mobj *actor)
     if(actor->health * 3 < actor->getModifiedSpawnHealth())
         return false;
 
-    current_actor     = actor;
-    current_allaround = true;
+    current_actor = actor;
+    current_fov   = ANG360;
 
     // Possibly help a friend under 50% health
     cap = &thinkerclasscap[actor->flags & MF_FRIEND ? th_friends : th_enemies];
@@ -1638,7 +1643,7 @@ void P_ClericTeleport(Mobj *actor)
    bt.boss      = actor;                    // teleport leader cleric
    bt.state     = E_SafeState(S_LCLER_TELE1); // put cleric in this state
    bt.fxtype    = E_SafeThingType(MT_IFOG); // spawn item fog for fx
-   bt.zpamt     = 24*FRACUNIT;              // add 24 units to fog z 
+   bt.zpamt     = 24*FRACUNIT;              // add 24 units to fog z
    bt.hereThere = BOSSTELE_BOTH;            // spawn fx @ origin & dest.
    bt.soundNum  = sfx_itmbk;                // use item respawn sound
 
@@ -1976,7 +1981,10 @@ CONSOLE_COMMAND(vilehit, cf_notnet | cf_level)
 
     S_StartSound(plyr->mo, sfx_barexp);
     P_DamageMobj(clip.linetarget, plyr->mo, plyr->mo, 20, MOD_UNKNOWN);
-    clip.linetarget->momz = 1000 * FRACUNIT / clip.linetarget->info->mass;
+    if(clip.linetarget->info->mass)
+        clip.linetarget->momz = 1000 * FRACUNIT / clip.linetarget->info->mass;
+    else
+        clip.linetarget->momz = 1000 * FRACUNIT;
 
     P_RadiusAttack(clip.linetarget, plyr->mo, 70, 70, MOD_UNKNOWN, 0);
 }
@@ -2088,4 +2096,3 @@ CONSOLE_VARIABLE(p_lastenemyroar, p_lastenemyroar, 0) {}
 // Lee's Jan 19 sources
 //
 //----------------------------------------------------------------------------
-
