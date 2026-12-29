@@ -82,6 +82,13 @@ void UDMFSetupSettings::useLineCount()
     mLineInitData = estructalloc(lineinfo_t, ::numlines);
 }
 
+void UDMFSetupSettings::useVertexCount()
+{
+    if(mVertexInitData)
+        return;
+    mVertexInitData = estructalloc(vertexinfo_t, ::numvertexes);
+}
+
 //==============================================================================
 //
 // Collecting and processing
@@ -91,7 +98,7 @@ void UDMFSetupSettings::useLineCount()
 //
 // Reads the raw vertices and obtains final ones
 //
-void UDMFParser::loadVertices() const
+void UDMFParser::loadVertices(UDMFSetupSettings &setupSettings) const
 {
     numvertexes = (int)mVertices.getLength();
     vertexes    = estructalloctag(vertex_t, numvertexes, PU_LEVEL);
@@ -102,6 +109,11 @@ void UDMFParser::loadVertices() const
         // SoM: Cardboard stores float versions of vertices.
         vertexes[i].fx = M_FixedToFloat(vertexes[i].x);
         vertexes[i].fy = M_FixedToFloat(vertexes[i].y);
+
+        if(mVertices[i].zfloorset)
+            setupSettings.setVertexSlopeZ(i, surf_floor, mVertices[i].zfloor);
+        if(mVertices[i].zceilingset)
+            setupSettings.setVertexSlopeZ(i, surf_ceil, mVertices[i].zceiling);
     }
 }
 
@@ -182,6 +194,12 @@ void UDMFParser::loadSectors(UDMFSetupSettings &setupSettings) const
 
             setupSettings.setSectorPortals(i, us.portalceiling, us.portalfloor);
             setupSettings.getAttachInfo(i) = udmfattach_t{ us.floorid, us.ceilingid, us.attachfloor, us.attachceiling };
+
+            // plane equations
+            setupSettings.setSectorPlane(i, surf_floor, us.floorplane_a, us.floorplane_b, us.floorplane_c,
+                                         us.floorplane_d);
+            setupSettings.setSectorPlane(i, surf_ceil, us.ceilingplane_a, us.ceilingplane_b, us.ceilingplane_c,
+                                         us.ceilingplane_d);
         }
         else
         {
@@ -349,6 +367,8 @@ bool UDMFParser::loadLinedefs(UDMFSetupSettings &setupSettings)
                 ld->extflags |= EX_ML_ZONEBOUNDARY;
             if(uld.clipmidtex)
                 ld->extflags |= EX_ML_CLIPMIDTEX;
+            if(uld.wrapmidtex)
+                ld->extflags |= EX_ML_WRAPMIDTEX;
             if(uld.midtex3dimpassible)
                 ld->extflags |= EX_ML_3DMTPASSPROJ;
             if(uld.lowerportal)
@@ -456,6 +476,13 @@ bool UDMFParser::loadSidedefs2()
             sd->offset_mid_y    = usd.offsety_mid;
             sd->offset_top_x    = usd.offsetx_top;
             sd->offset_top_y    = usd.offsety_top;
+
+            sd->scale_bottom_x = usd.scalex_bottom;
+            sd->scale_bottom_y = usd.scaley_bottom;
+            sd->scale_mid_x    = usd.scalex_mid;
+            sd->scale_mid_y    = usd.scaley_mid;
+            sd->scale_top_x    = usd.scalex_top;
+            sd->scale_top_y    = usd.scaley_top;
 
             sd->light_base    = usd.light;
             sd->light_top     = usd.light_top;
@@ -736,6 +763,7 @@ void UDMFParser::readLinedefToken(ULinedef *linedef, const keytoken_t *kt) const
         READ_BOOL(linedef,   blockeverything);
         READ_BOOL(linedef,   zoneboundary);
         READ_BOOL(linedef,   clipmidtex);
+        READ_BOOL(linedef,   wrapmidtex);
         READ_BOOL(linedef,   lowerportal);
         READ_BOOL(linedef,   upperportal);
 
@@ -778,6 +806,13 @@ void UDMFParser::readSidedefToken(USidedef *sidedef, const keytoken_t *kt) const
             READ_FIXED(sidedef, offsetx_top);
             READ_FIXED(sidedef, offsety_top);
 
+            READ_FIXED(sidedef, scalex_bottom);
+            READ_FIXED(sidedef, scaley_bottom);
+            READ_FIXED(sidedef, scalex_mid);
+            READ_FIXED(sidedef, scaley_mid);
+            READ_FIXED(sidedef, scalex_top);
+            READ_FIXED(sidedef, scaley_top);
+
             READ_NUMBER(sidedef, light);
             READ_NUMBER(sidedef, light_top);
             READ_NUMBER(sidedef, light_mid);
@@ -805,6 +840,25 @@ void UDMFParser::readVertexToken(uvertex_t *vertex, const keytoken_t *kt) const
         requireFixed(vertex->x, vertex->xset);
     else if(kt->token == t_y)
         requireFixed(vertex->y, vertex->yset);
+    else if(mNamespace == namespace_Eternity)
+    {
+        if(kt->token == t_zfloor)
+        {
+            if(mValue.type == Token::type_Number)
+            {
+                vertex->zfloor = mValue.number;
+                vertex->zfloorset = true;
+            }
+        }
+        else if(kt->token == t_zceiling)
+        {
+            if(mValue.type == Token::type_Number)
+            {
+                vertex->zceiling = mValue.number;
+                vertex->zceilingset = true;
+            }
+        }
+    }
 }
 
 //
@@ -900,6 +954,16 @@ void UDMFParser::readSectorToken(USector *sector, const keytoken_t *kt) const
 
             READ_NUMBER(sector, portalceiling);
             READ_NUMBER(sector, portalfloor);
+
+                READ_NUMBER(sector, floorplane_a);
+                READ_NUMBER(sector, floorplane_b);
+                READ_NUMBER(sector, floorplane_c);
+                READ_NUMBER(sector, floorplane_d);
+                READ_NUMBER(sector, ceilingplane_a);
+                READ_NUMBER(sector, ceilingplane_b);
+                READ_NUMBER(sector, ceilingplane_c);
+                READ_NUMBER(sector, ceilingplane_d);
+
             default:
                 break;
         }

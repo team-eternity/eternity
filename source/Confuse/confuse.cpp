@@ -1,7 +1,9 @@
 /* Configuration file parser -*- tab-width: 4; -*-
  *
  * Copyright (c) 2002-2003, Martin Hedenfalk <mhe@home.se>
- * Modifications for Eternity Copyright (c) 2012 James Haley
+ * Modifications for Eternity:
+ *   Copyright (c) 2012 James Haley
+ *   Copyright (c) 2026 Ioan Chera
  *
  *
  * This program is free software: you can redistribute it and/or modify
@@ -186,6 +188,12 @@ unsigned int cfg_size(const cfg_t *const cfg, const char *name)
     if(opt)
         return opt->nvalues;
     return 0;
+}
+
+bool cfg_fullyDefined(const cfg_t *cfg, const char *name)
+{
+    cfg_opt_t *opt = cfg_getopt(cfg, name);
+    return opt ? opt->fullyDefined : false;
 }
 
 cfg_t *cfg_displaced(cfg_t *cfg)
@@ -456,6 +464,8 @@ static cfg_opt_t *cfg_dupopts(cfg_opt_t *opts)
     ++n;
     dupopts = estructalloc(cfg_opt_t, n);
     memcpy(dupopts, opts, n * sizeof(cfg_opt_t));
+    for(int i = 0; i < n; ++i)
+        dupopts[i].fullyDefined = false;
     return dupopts;
 }
 
@@ -480,45 +490,37 @@ cfg_value_t *cfg_setopt(cfg_t *cfg, cfg_opt_t *opt, const char *value)
 
     cfg_assert(cfg && opt);
 
-    if(opt->simple_value)
-    {
-        cfg_assert(opt->type != CFGT_SEC);
-        val = (cfg_value_t *)opt->simple_value;
-    }
-    else
-    {
-        // haleyjd: code from 2.0: check for sections with same name
+    // haleyjd: code from 2.0: check for sections with same name
 
-        if(opt->nvalues == 0 || is_set(CFGF_MULTI, opt->flags) || is_set(CFGF_LIST, opt->flags))
+    if(opt->nvalues == 0 || is_set(CFGF_MULTI, opt->flags) || is_set(CFGF_LIST, opt->flags))
+    {
+        val = nullptr;
+        if(opt->type == CFGT_SEC && is_set(CFGF_TITLE, opt->flags))
         {
-            val = nullptr;
-            if(opt->type == CFGT_SEC && is_set(CFGF_TITLE, opt->flags))
-            {
-                unsigned int ii;
+            unsigned int ii;
 
-                /* check if there is already a section with the same title */
-                cfg_assert(value);
-                for(ii = 0; ii < opt->nvalues; ii++)
+            /* check if there is already a section with the same title */
+            cfg_assert(value);
+            for(ii = 0; ii < opt->nvalues; ii++)
+            {
+                cfg_t *sec = opt->values[ii]->section;
+                if(is_set(CFGF_NOCASE, cfg->flags))
                 {
-                    cfg_t *sec = opt->values[ii]->section;
-                    if(is_set(CFGF_NOCASE, cfg->flags))
-                    {
-                        if(strcasecmp(value, sec->title) == 0)
-                            val = opt->values[ii];
-                    }
-                    else
-                    {
-                        if(strcmp(value, sec->title) == 0)
-                            val = opt->values[ii];
-                    }
+                    if(strcasecmp(value, sec->title) == 0)
+                        val = opt->values[ii];
+                }
+                else
+                {
+                    if(strcmp(value, sec->title) == 0)
+                        val = opt->values[ii];
                 }
             }
-            if(val == nullptr)
-                val = cfg_addval(opt);
         }
-        else
-            val = opt->values[0];
+        if(val == nullptr)
+            val = cfg_addval(opt);
     }
+    else
+        val = opt->values[0];
 
     switch(opt->type)
     {
@@ -555,6 +557,7 @@ cfg_value_t *cfg_setopt(cfg_t *cfg, cfg_opt_t *opt, const char *value)
         }
         else
         {
+            errno         = 0; // set it to 0 so we can test if it changes
             val->fpnumber = strtod(value, &endptr);
             if(*endptr != '\0')
             {
@@ -765,24 +768,24 @@ enum
 // haleyjd: parser state structure
 struct cfg_pstate_t
 {
-    int   state;         // current state
-    int   next_state;    // next state to visit, in some circumstances
-    char *opttitle;      // cached option title, for sections
-    bool  append_value;  // += has been used for assignment
-    bool  found_func;    // found "lookfor" function
-    bool  list_nobraces; // list has been defined without braces
-    int   tok;           // current token value
-    int   skip_token;    // skip the next token if > 0
-    int   propindex;     // index within current mvprop option
+    int   state         = 0;       // current state
+    int   next_state    = 0;       // next state to visit, in some circumstances
+    char *opttitle      = nullptr; // cached option title, for sections
+    bool  append_value  = false;   // += has been used for assignment
+    bool  found_func    = false;   // found "lookfor" function
+    bool  list_nobraces = false;   // list has been defined without braces
+    int   tok           = 0;       // current token value
+    int   skip_token    = 0;       // skip the next token if > 0
+    int   propindex     = 0;       // index within current mvprop option
 
     // Data needed to parse title options
-    cfg_value_t *titleParentVal; // remembered parent section value
-    cfg_opt_t   *backupOpt;      // remembered option
-    int          mv_exit_state;  // state to return to from MVPROPS loop
+    cfg_value_t *titleParentVal = nullptr; // remembered parent section value
+    cfg_opt_t   *backupOpt      = nullptr; // remembered option
+    int          mv_exit_state  = 0;       // state to return to from MVPROPS loop
 
-    cfg_opt_t   *opt;     // current option
-    cfg_value_t *val;     // current value
-    cfg_opt_t    funcopt; // dummy option, for function call parsing
+    cfg_opt_t   *opt     = nullptr;              // current option
+    cfg_value_t *val     = nullptr;              // current value
+    cfg_opt_t    funcopt = { .type = CFGT_STR }; // dummy option, for function call parsing
 
     ~cfg_pstate_t()
     {
@@ -796,17 +799,6 @@ struct cfg_pstate_t
 
 // Forward declaration required for recursion.
 static int cfg_parse_internal(cfg_t *cfg, int level);
-
-//
-// cfg_init_pstate
-//
-// Initialize parser state variables.
-//
-static void cfg_init_pstate(cfg_pstate_t *pstate)
-{
-    memset(pstate, 0, sizeof(*pstate));
-    pstate->funcopt.type = CFGT_STR;
-}
 
 // haleyjd: parser state handler function signature
 using cfg_pstate_func = int (*)(cfg_t *, int, cfg_pstate_t &);
@@ -891,11 +883,15 @@ static int cfg_pstate_expectassign(cfg_t *cfg, int level, cfg_pstate_t &pstate)
         }
         pstate.append_value = true;
     }
-    else if(pstate.tok != '=' && pstate.tok != ':')
+    else
     {
-        // haleyjd 09/26/09: move forward anyway, and don't read a token.
-        // This makes ='s optional!
-        pstate.skip_token = 1;
+        pstate.opt->fullyDefined = true; // we have a non-additive assignment
+        if(pstate.tok != '=' && pstate.tok != ':')
+        {
+            // haleyjd 09/26/09: move forward anyway, and don't read a token.
+            // This makes ='s optional!
+            pstate.skip_token = 1;
+        }
     }
 
     if(pstate.opt->type == CFGT_MVPROP) // haleyjd: multi-valued properties
@@ -1336,9 +1332,6 @@ static int cfg_parse_internal(cfg_t *cfg, int level)
 {
     cfg_pstate_t pstate;
 
-    // initialize parser state
-    cfg_init_pstate(&pstate);
-
     while(1)
     {
         int ret;
@@ -1385,27 +1378,19 @@ cfg_t *cfg_init(cfg_opt_t *opts, cfg_flag_t flags)
 
     cfg = estructalloc(cfg_t, 1);
     cfg_assert(cfg);
-    memset(cfg, 0, sizeof(cfg_t));
 
-    cfg->name     = "root";
-    cfg->opts     = opts;
-    cfg->flags    = flags;
-    cfg->filename = nullptr;
-    cfg->line     = 0;
-    cfg->lumpnum  = -1; // haleyjd
-    cfg->errfunc  = nullptr;
-    cfg->lexfunc  = nullptr; // haleyjd
-    cfg->lookfor  = nullptr; // haleyjd
+    cfg->name    = "root";
+    cfg->opts    = opts;
+    cfg->flags   = flags;
+    cfg->lumpnum = -1; // haleyjd
 
     // haleyjd: removed ENABLE_NLS
 
-    return cfg;
-}
+    // printz: init not fully defined for runtime loading
+    for(cfg_opt_t *opt = opts; opt->type != CFGT_NONE; ++opt)
+        opt->fullyDefined = false;
 
-char *cfg_tilde_expand(const char *filename)
-{
-    // haleyjd 03/08/03: removed tilde expansion for eternity
-    return estrdup(filename);
+    return cfg;
 }
 
 int cfg_parse_dwfile(cfg_t *cfg, const char *filename, DWFILE *file)
@@ -1415,10 +1400,9 @@ int cfg_parse_dwfile(cfg_t *cfg, const char *filename, DWFILE *file)
     cfg_assert(cfg && filename);
 
     // haleyjd 07/11/03: CVS fix
-    if(cfg->filename)
-        efree(cfg->filename);
+    efree(cfg->filename);
 
-    cfg->filename = cfg_tilde_expand(filename);
+    cfg->filename = estrdup(filename);
     if(cfg->filename == nullptr)
     {
         cfg_error(cfg, "%s: can't expand home directory\n", filename);
@@ -1503,22 +1487,6 @@ void cfg_free(cfg_t *cfg)
     efree(cfg);
 }
 
-int cfg_include(cfg_t *cfg, cfg_opt_t *opt, int argc, const char **argv)
-{
-    char *data;
-
-    if(argc != 1)
-    {
-        cfg_error(cfg, "wrong number of arguments to cfg_include()\n");
-        return 1;
-    }
-
-    if(!(data = cfg_lexer_mustopen(cfg, argv[0], -1, nullptr)))
-        return 1;
-
-    return cfg_lexer_include(cfg, data, argv[0], -1);
-}
-
 //=============================================================================
 //
 // haleyjd 04/03/08: added cfg_t value-setting functions from libConfuse 2.0
@@ -1530,26 +1498,19 @@ static cfg_value_t *cfg_getval(cfg_opt_t *opt, unsigned int index)
 
     cfg_assert(index == 0 || is_set(CFGF_LIST, opt->flags));
 
-    if(opt->simple_value)
+    /*
+    if(is_set(CFGF_RESET, opt->flags))
     {
-        val = (cfg_value_t *)opt->simple_value;
+       cfg_free_value(opt);
+       opt->flags &= ~CFGF_RESET;
+    }
+    */
+    if(index >= opt->nvalues)
+    {
+        val = cfg_addval(opt);
     }
     else
-    {
-        /*
-        if(is_set(CFGF_RESET, opt->flags))
-        {
-           cfg_free_value(opt);
-           opt->flags &= ~CFGF_RESET;
-        }
-        */
-        if(index >= opt->nvalues)
-        {
-            val = cfg_addval(opt);
-        }
-        else
-            val = opt->values[index];
-    }
+        val = opt->values[index];
 
     return val;
 }

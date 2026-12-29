@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -30,6 +30,7 @@
 #include "d_main.h" // haleyjd
 #include "doomstat.h"
 #include "e_args.h"
+#include "e_edf.h"
 #include "e_inventory.h"
 #include "e_lib.h"
 #include "e_player.h"
@@ -816,10 +817,15 @@ static void deh_CloseLog()
 // haleyjd 09/07/01: this can be called while in video mode now,
 // so printf calls needed to be converted to usermsg calls
 //
-void ProcessDehFile(const char *filename, const char *outfilename, int lumpnum, MetaTable &gatheredData)
+void ProcessDehFile(const char *filename, const char *outfilename, int lumpnum, MetaTable &gatheredData, int depth)
 {
     DWFILE infile;                  // killough 10/98
     char   inbuffer[DEH_BUFFERMAX]; // Place to put the primary infostring
+
+    if(depth > 100)
+    {
+        I_Error("Runaway Dehacked patch 'INCLUDE' recursion\n");
+    }
 
     // Open output file if we're writing output
     if(outfilename && *outfilename && !fileout)
@@ -894,7 +900,7 @@ void ProcessDehFile(const char *filename, const char *outfilename, int lumpnum, 
 
             // killough 10/98:
             // Second argument must be nullptr to prevent closing fileout too soon
-            ProcessDehFile(nextfile, nullptr, 0, gatheredData); // do the included file
+            ProcessDehFile(nextfile, nullptr, 0, gatheredData, depth + 1); // do the included file
 
             includenotext = oldnotext;
 
@@ -995,7 +1001,7 @@ static void deh_procBexCodePointers(DWFILE *fpin, char *line, MetaTable &gathere
             break; // killough 11/98: really exit on blank line
 
         // killough 8/98: allow hex numbers in input:
-        if((3 != sscanf(inbuffer, "%s %i = %" DEH_MAXKEYLEN_FMT "s", key, &indexnum, mnemonic)) ||
+        if((3 != sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i = %" DEH_MAXKEYLEN_FMT "s", key, &indexnum, mnemonic)) ||
            strcasecmp(key, "FRAME")) // NOTE: different format from normal
         {
             deh_LogPrintf("Invalid BEX codepointer line - must start with 'FRAME': '%s'\n", inbuffer);
@@ -1333,6 +1339,10 @@ static void deh_procThing(DWFILE *fpin, char *line, MetaTable &gatheredData)
     // killough 8/98: allow hex numbers in input:
     const int varcount = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
     deh_LogPrintf("count=%d, Thing %d\n", varcount, indexnum);
+    if(varcount != 2)
+    {
+        indexnum = -1; // make it well defined, too late to error now
+    }
 
     // Note that the mobjinfo[] array is base zero, but object numbers
     // in the dehacked file start with one.  Grumble.
@@ -1488,7 +1498,9 @@ static void deh_procFrame(DWFILE *fpin, char *line, MetaTable &gatheredData)
     strncpy(inbuffer, line, DEH_BUFFERMAX);
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(scanned != 2)
+        indexnum = -1; // well-define
 
     // haleyjd: resolve state number through EDF
     indexnum = deh_getStateNumForDEHNum(indexnum);
@@ -1520,6 +1532,11 @@ static void deh_procFrame(DWFILE *fpin, char *line, MetaTable &gatheredData)
             deh_LogPrintf(" - sprite = %ld\n", value);
             E_UpdateAddSpriteNameForNum(value, nullptr, 4, value >= DOOM_NUMSPRNAMES);
             states[indexnum]->sprite = (spritenum_t)E_SpriteNumForDEHNum(value);
+            if(states[indexnum]->sprite == -1)
+            {
+                deh_LogPrintf("Warning: invalid sprite for frame %d\n", indexnum);
+                states[indexnum]->sprite = blankSpriteNum;
+            }
             break;
         case dehstateid_frame: // Sprite subnumber
             deh_LogPrintf(" - frame = %ld\n", value);
@@ -1688,7 +1705,9 @@ static void deh_procSounds(DWFILE *fpin, char *line, MetaTable &gatheredData)
     strncpy(inbuffer, line, DEH_BUFFERMAX);
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(scanned != 2)
+        indexnum = -1; // well-define it
 
     deh_LogPrintf("Processing Sounds at index %d: %s\n", indexnum, key);
 
@@ -1775,6 +1794,14 @@ static constexpr const char *deh_giverNames[NUMWEAPONS] = {
     "GiverSuperShotgun"    //
 };
 
+// In case of output overflow, multiplication is only well-defined if the factors are unsigned, but we need to work
+// with signed integers. This function is here to avoid repeating all the verbose casting in the code.
+// We already had cases with undefined signed integer multiplications being optimized out, so better to be safe.
+inline static int safeMultiply(int a, unsigned b)
+{
+    return static_cast<int>(static_cast<unsigned>(a) * b);
+}
+
 // ====================================================================
 // deh_procAmmo
 // Purpose: Handle DEH Ammo block
@@ -1793,7 +1820,9 @@ static void deh_procAmmo(DWFILE *fpin, char *line, MetaTable &gatheredData)
     strncpy(inbuffer, line, DEH_BUFFERMAX);
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(scanned != 2)
+        indexnum = -1;
 
     deh_LogPrintf("Processing Ammo at index %d: %s\n", indexnum, key);
 
@@ -1828,7 +1857,7 @@ static void deh_procAmmo(DWFILE *fpin, char *line, MetaTable &gatheredData)
             if(ammotype)
             {
                 ammotype->setInt("maxamount", value);
-                ammotype->setInt("ammo.backpackmaxamount", value * 2);
+                ammotype->setInt("ammo.backpackmaxamount", safeMultiply(value, 2u));
             }
         }
         else if(!strcasecmp(key, "Per ammo"))
@@ -1847,7 +1876,7 @@ static void deh_procAmmo(DWFILE *fpin, char *line, MetaTable &gatheredData)
             // modify the large pickup item; original behavior was 5 clips of
             // the small item amount
             if(largeitem)
-                largeitem->setInt("amount", value * 5);
+                largeitem->setInt("amount", safeMultiply(value, 5u));
 
             // modify the ammotype's backpack amount; original behavior was 1 clip
             // of the small item amount
@@ -1869,9 +1898,9 @@ static void deh_procAmmo(DWFILE *fpin, char *line, MetaTable &gatheredData)
                     continue;
                 if(E_ItemEffectForName(ammostr) == ammotype)
                 {
-                    given->setInt("ammo.dmstay", value * 5);
-                    given->setInt("ammo.coopstay", value * 2);
-                    given->setInt("ammo.give", value * 2);
+                    given->setInt("ammo.dmstay", safeMultiply(value, 5u));
+                    given->setInt("ammo.coopstay", safeMultiply(value, 2u));
+                    given->setInt("ammo.give", safeMultiply(value, 2u));
                     given->setInt("ammo.dropped", value);
                 }
             }
@@ -1901,13 +1930,23 @@ static void deh_procWeapon(DWFILE *fpin, char *line, MetaTable &gatheredData)
     strncpy(inbuffer, line, DEH_BUFFERMAX); // safe because line is same length when calling this
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum) != 2)
+    {
+        deh_LogPrintf("Bad 'Weapon' entry: missing index\n");
+        return;
+    }
     deh_LogPrintf("Processing Weapon at index %d: %s\n", indexnum, key);
 
     if(indexnum < 0 || indexnum >= NUMWEAPONS)
     {
         deh_LogPrintf("Bad weapon number %d of %d\n", indexnum, NUMWEAPONS);
         return; // haleyjd 10/08/06: bugfix!
+    }
+    weaponinfo_t *pweaponinfo = E_WeaponForDEHNum(indexnum);
+    if(!pweaponinfo)
+    {
+        deh_LogPrintf("Bad weapon number %d: not defined in EDF\n", indexnum);
+        return;
     }
 
     while(!fpin->atEof() && *inbuffer && (*inbuffer != ' '))
@@ -1925,7 +1964,7 @@ static void deh_procWeapon(DWFILE *fpin, char *line, MetaTable &gatheredData)
             continue;
         }
 
-        weaponinfo_t &weaponinfo = *E_WeaponForDEHNum(indexnum);
+        weaponinfo_t &weaponinfo = *pweaponinfo;
         // haleyjd: resolution adjusted for EDF
         const int dehweaponid = E_StrToNumLinear(deh_weapon, NUMDEHWEAPONIDS, key);
         switch(dehweaponid)
@@ -1949,9 +1988,9 @@ static void deh_procWeapon(DWFILE *fpin, char *line, MetaTable &gatheredData)
                 given = giver->getMetaTable(keyAmmoGiven, nullptr);
 
                 given->setString("type", deh_itemsForAmmoNum[value][0]);
-                given->setInt("ammo.dmstay", amount * 5);
-                given->setInt("ammo.coopstay", amount * 2);
-                given->setInt("ammo.give", amount * 2);
+                given->setInt("ammo.dmstay", safeMultiply(amount, 5u));
+                given->setInt("ammo.coopstay", safeMultiply(amount, 2u));
+                given->setInt("ammo.give", safeMultiply(amount, 2u));
                 given->setInt("ammo.dropped", amount);
             }
             break;
@@ -2024,7 +2063,9 @@ static void deh_procSprite(DWFILE *fpin, char *line, MetaTable &gatheredData) //
     strncpy(inbuffer, line, DEH_BUFFERMAX);
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    int scanned = sscanf(inbuffer, "%" DEH_MAXKEYLEN_FMT "s %i", key, &indexnum);
+    if(scanned != 2)
+        indexnum = -1;
     deh_LogPrintf("Ignoring Sprite offset change at index %d: %s\n", indexnum, key);
 
     while(!fpin->atEof() && *inbuffer && (*inbuffer != ' '))
@@ -2387,24 +2428,48 @@ static void deh_procText(DWFILE *fpin, char *line, MetaTable &gatheredData)
     char        *line2 = nullptr;             // duplicate line for rerouting
     sfxinfo_t   *sfx;
 
-    // Ty 04/11/98 - Included file may have NOTEXT skip flag set
-    if(includenotext) // flag to skip included deh-style text
-    {
-        deh_LogPrintf("Skipped text block because of notext directive\n");
-
+    auto earlyReturnCleanup = [fpin, &inbuffer, line]() {
         strcpy(inbuffer, line);
 
         while(!fpin->atEof() && *inbuffer && (*inbuffer != ' '))
             fpin->getStr(inbuffer, sizeof(inbuffer)); // skip block
+    };
+
+    // Ty 04/11/98 - Included file may have NOTEXT skip flag set
+    if(includenotext) // flag to skip included deh-style text
+    {
+        deh_LogPrintf("Skipped text block because of notext directive\n");
+        earlyReturnCleanup();
 
         // Ty 05/17/98 - don't care if this fails
         return; // early return
     }
 
     // killough 8/98: allow hex numbers in input:
-    sscanf(line, "%" DEH_MAXKEYLEN_FMT "s %i %i", key, &fromlen, &tolen);
+    if(sscanf(line, "%" DEH_MAXKEYLEN_FMT "s %i %i", key, &fromlen, &tolen) != 3)
+    {
+        deh_LogPrintf("Skipped text block because of missing length details\n");
+        earlyReturnCleanup();
+        return;
+    }
 
     deh_LogPrintf("Processing Text (key=%s, from=%d, to=%d)\n", key, fromlen, tolen);
+
+    if(static_cast<int>(fromlen) < 0 || static_cast<int>(tolen) < 0)
+    {
+        deh_LogPrintf("Skipped text block because of negative sizes\n");
+        earlyReturnCleanup();
+        return;
+    }
+
+    if(fromlen + tolen >= earrlen(inbuffer))
+    {
+        deh_LogPrintf("Skipped text block because lookup is too long\n");
+        earlyReturnCleanup();
+
+        // Ty 05/17/98 - don't care if this fails
+        return; // early return
+    }
 
     // killough 10/98: fix incorrect usage of feof
     {
@@ -2422,6 +2487,13 @@ static void deh_procText(DWFILE *fpin, char *line, MetaTable &gatheredData)
         inbuffer[totlen] = '\0';
     }
 
+    if(strlen(inbuffer) < fromlen)
+    {
+        deh_LogPrintf("Skipped text block because it's too short\n");
+        earlyReturnCleanup();
+        return;
+    }
+
     // if the from and to are 4, this may be a sprite rename.  Check it
     // against the array and process it as such if it matches.  Remember
     // that the original names are (and should remain) uppercase.
@@ -2430,6 +2502,7 @@ static void deh_procText(DWFILE *fpin, char *line, MetaTable &gatheredData)
     if(fromlen == 4 && tolen == 4)
     {
         i = 0;
+        D_BuildBEXTables();
         while(sprnames[i])                                          // null terminated list in info.c //jff 3/19/98
         {                                                           // check pointer
             if(!strncasecmp(deh_spritenames[i], inbuffer, fromlen)) // not first char
@@ -2543,7 +2616,7 @@ static void deh_procStrings(DWFILE *fpin, char *line, MetaTable &gatheredData)
     deh_LogPrintf("Processing extended string substitution\n");
 
     if(!holdstring)
-        holdstring = ecalloc(char *, maxstrlen, sizeof(*holdstring));
+        holdstring = ecalloc(char *, maxstrlen + 1, sizeof(*holdstring));
 
     *holdstring = '\0'; // empty string to start with
 
@@ -2577,7 +2650,7 @@ static void deh_procStrings(DWFILE *fpin, char *line, MetaTable &gatheredData)
 
             deh_LogPrintf("* Increased buffer from to %d for buffer size %d\n", maxstrlen, (int)strlen(inbuffer));
 
-            holdstring = erealloc(char *, holdstring, maxstrlen * sizeof(*holdstring));
+            holdstring = erealloc(char *, holdstring, maxstrlen * sizeof(*holdstring) + 1);
         }
         // concatenate the whole buffer if continuation or the value iffirst
         strcat(holdstring, ptr_lstrip(((*holdstring) ? inbuffer : strval)));
@@ -2587,7 +2660,7 @@ static void deh_procStrings(DWFILE *fpin, char *line, MetaTable &gatheredData)
         // but ones at the beginning of the next line will not, allowing
         // indentation in the file to read well without affecting the
         // string itself.
-        if(holdstring[strlen(holdstring) - 1] == '\\')
+        if(*holdstring && holdstring[strlen(holdstring) - 1] == '\\')
         {
             holdstring[strlen(holdstring) - 1] = '\0';
             continue; // ready to concatenate
@@ -2774,6 +2847,7 @@ static void deh_procBexSprites(DWFILE *fpin, char *line, MetaTable &gatheredData
 
         if(!processAsNumber)
         {
+            D_BuildBEXTables();
             rover = 0;
             while(deh_spritenames[rover])
             {
@@ -2830,6 +2904,11 @@ static void deh_procBexSounds(DWFILE *fpin, char *line, MetaTable &gatheredData)
         // do it
         memset(candidate, 0, 9);
         strncpy(candidate, ptr_lstrip(strval), 9);
+        if(candidate[8]) // check now if the buffer is full, don't rely on strlen, unsafe
+        {
+            deh_LogPrintf("Bad length for sound name '%.9s'\n", candidate);
+            continue;
+        }
         len = static_cast<int>(strlen(candidate));
         if(len < 1 || len > 8)
         {
@@ -3018,7 +3097,7 @@ static char *ptr_lstrip(char *p) // point past leading whitespace
 //          optional space and a value, mostly an int. The passed
 //          pointer to hold the key must be DEH_MAXKEYLEN in size.
 
-static bool deh_GetData(char *s, char *k, int *l, char **strval)
+static bool deh_GetData(char *s, char k[DEH_MAXKEYLEN], int *l, char **strval)
 {
     char *t;                     // current char
     int   val = 0;               // to hold value of pair
@@ -3034,8 +3113,10 @@ static bool deh_GetData(char *s, char *k, int *l, char **strval)
             break;
         buffer[i] = *t; // copy it
     }
-
-    buffer[--i] = '\0'; // terminate the key before the '='
+    if(i <= 0)
+        okrc = false;
+    else
+        buffer[--i] = '\0'; // terminate the key before the '='
 
     if(!*t) // end of string with no equal sign
         okrc = false;

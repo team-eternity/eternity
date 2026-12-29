@@ -68,6 +68,7 @@
 #include "e_lib.h"
 #include "e_args.h"
 #include "e_player.h"
+#include "v_misc.h"
 
 // The following array holds the recoil values         // phares
 // haleyjd 08/18/08: recoil moved into weaponinfo
@@ -81,9 +82,34 @@
 //
 void P_SetPspritePtr(const player_t &player, pspdef_t *psp, statenum_t stnum)
 {
+    static int recursionValue;
+    class ScopedStackIncrement
+    {
+    public:
+        ScopedStackIncrement() { ++recursionValue; }
+        ~ScopedStackIncrement() { --recursionValue; }
+
+        int get() const { return recursionValue; }
+
+    } recursion;
+
+    if(recursion.get() >= 2500) // NOTE: this may need to be reduced
+    {
+        doom_printf(FC_ERROR "Warning: Weapon State Recursion Suspected");
+        return;
+    }
+    int iteration = 0;
     // haleyjd 06/22/13: rewrote again to use actionargs structure
     do
     {
+        // Do not use the seenstates mechanism from Mobj, because that's too sensitive.
+        // Do not use realtime, because we need to be deterministic.
+        ++iteration;
+        if(iteration > 100000)
+        {
+            doom_printf(FC_ERROR "Warning: Weapon State Runaway Loop Suspected");
+            return;
+        }
         state_t *state;
 
         if(!stnum)
@@ -823,6 +849,7 @@ void A_WeaponReady(actionargs_t *actionargs)
     static const unsigned WRF_NOBOB  = 1;
     static dehflags_t     flaglist[] = {
         { "WRF_NOBOB", WRF_NOBOB },
+        { nullptr,     0         },
     };
     static dehflagset_t flagset = { flaglist, 0 };
 
@@ -1401,9 +1428,21 @@ void A_FireCustomBullets(actionargs_t *actionargs)
             const angle_t pitch = static_cast<angle_t>(
                 (static_cast<int64_t>(P_SubRandomEx(pr_custommisfire, ANG_VALS)) * vertical) / (ANG_VALS * 2));
             // convert pitch to the same "unit" as slope, then add it on
-            slope += finetangent[(ANG90 - pitch) >> ANGLETOFINESHIFT];
+            const unsigned fineangle = (ANG90 - pitch) >> ANGLETOFINESHIFT;
+            if(fineangle < earrlen(finetangent))
+            {
+                slope += finetangent[fineangle];
 
-            P_LineAttack(mo, angle, MISSILERANGE, slope, dmg, pufftype);
+                P_LineAttack(mo, angle, MISSILERANGE, slope, dmg, pufftype);
+            }
+            else
+            {
+                // Shoot backwards if pitch is so wide!
+                // 4096 - 8191 the other side
+                slope -= finetangent[fineangle - earrlen(finetangent)];
+
+                P_LineAttack(mo, angle + ANG180, MISSILERANGE, slope, dmg, pufftype);
+            }
         }
         else if(accurate <= CBA_NEVER || accurate == CBA_MONSTER)
         {
@@ -1539,7 +1578,7 @@ void A_CustomPlayerMelee(actionargs_t *actionargs)
     berzerkmul           = E_ArgAsInt(args, 2, 0);
     deftype              = E_ArgAsKwd(args, 3, &cpmkwds, 0);
     sfx                  = E_ArgAsSound(args, 4);
-    range                = E_ArgAsFixed(args, 5, MELEERANGE);
+    range                = E_ArgAsFixed(args, 5, P_GetMeleeRange(*mo));
     const char *pufftype = E_ArgAsString(args, 6, nullptr);
 
     // adjust parameters
@@ -1701,14 +1740,27 @@ void A_PlayerThunk(actionargs_t *actionargs)
     if(useammo)
         P_SubtractAmmo(*player, -1);
 
-    actionargs_t thunkargs;
-    thunkargs.actiontype = actionargs_t::WEAPONFRAME;
-    thunkargs.actor      = mo;
-    thunkargs.args       = ESAFEARGS(mo);
-    thunkargs.pspr       = actionargs->pspr;
+    actionargs_t thunkargs = {};
+    thunkargs.actiontype   = actionargs_t::WEAPONFRAME;
+    thunkargs.actor        = mo;
+    thunkargs.args         = ESAFEARGS(mo);
+    thunkargs.pspr         = actionargs->pspr;
+
+    // NOTE: we need to clear arg eval caches for thunking, because e.g. E_ArgAsStateNum and E_ArgAsStateNumNI may cache
+    // different conflicting values, and crashing or misbehavior is possible.
+    arglist_t backupArgs = {};
+    if(thunkargs.args)
+    {
+        memcpy(&backupArgs, thunkargs.args, sizeof(backupArgs));
+        for(int i = 0; i < EMAXARGS; ++i)
+            thunkargs.args->values[i].type = EVALTYPE_NONE;
+    }
 
     // execute the codepointer
     deh_bexptrs[cptrnum].cptr(&thunkargs);
+
+    if(thunkargs.args)
+        memcpy(thunkargs.args, &backupArgs, sizeof(backupArgs));
 
     // remove MIF_NOFACE
     mo->intflags &= ~MIF_NOFACE;

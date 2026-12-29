@@ -100,7 +100,7 @@ struct cliprange_t
 // have anything to do with visplanes, but it had everything to do with these
 // clip posts.
 
-#define MAXSEGS (w/2+r_numcontexts)   /* killough 1/11/98, 2/8/98 */
+#define MAXSEGS (w/2+r_numcontexts) /* killough 1/11/98, 2/8/98 */
 
 static cliprange_t *g_solidsegs = nullptr;
 
@@ -1394,7 +1394,7 @@ static void R_2S_Sloped(cmapcontext_t &cmapcontext, planecontext_t &planecontext
     // ioanch 20160130: be sure to check for portal line too!
     mark        = (seg.frontsec->lightlevel != seg.backsec->lightlevel || seg.line->linedef->portal ||
             seg.frontsec->midmap != seg.backsec->midmap ||
-            (seg.line->sidedef->midtexture && (seg.line->linedef->extflags & EX_ML_CLIPMIDTEX)));
+            (seg.line->sidedef->midtexture && (seg.line->linedef->extflags & (EX_ML_CLIPMIDTEX | EX_ML_WRAPMIDTEX))));
     marktheight = seg.frontsec->heightsec != seg.backsec->heightsec;
 
     t  = (int)seg.top;
@@ -1567,12 +1567,18 @@ static void R_2S_Sloped(cmapcontext_t &cmapcontext, planecontext_t &planecontext
         seg.toptex  = texturetranslation[side->toptexture];
         seg.toptexh = textures[side->toptexture]->height;
 
+        float ftoptexmid;
         if(seg.line->linedef->flags & ML_DONTPEGTOP)
-            seg.toptexmid =
-                M_FloatToFixed(textop + seg.toffset_base_y + seg.toffset_top_y); // SCALE_TODO: Y scale-factor here
+            ftoptexmid = textop * seg.tscale_top_y;
         else
-            seg.toptexmid = M_FloatToFixed(texhigh + seg.toptexh + seg.toffset_base_y +
-                                           seg.toffset_top_y); // SCALE_TODO: Y scale-factor here
+            ftoptexmid = texhigh * seg.tscale_top_y + seg.toptexh;
+
+        if(seg.tscale_top_y > 0)
+            ftoptexmid += seg.toffset_base_y + seg.toffset_top_y;
+        else
+            ftoptexmid -= seg.toffset_base_y + seg.toffset_top_y;
+
+        seg.toptexmid = M_FloatToFixed(ftoptexmid);
     }
     else
         seg.toptex = 0;
@@ -1668,18 +1674,26 @@ static void R_2S_Sloped(cmapcontext_t &cmapcontext, planecontext_t &planecontext
         seg.bottomtex  = texturetranslation[side->bottomtexture];
         seg.bottomtexh = textures[side->bottomtexture]->height;
 
+        float fbottomtexmid;
         if(seg.line->linedef->flags & ML_DONTPEGBOTTOM)
-            seg.bottomtexmid =
-                M_FloatToFixed(textop + seg.toffset_base_y + seg.toffset_bottom_y); // SCALE_TODO: Y scale-factor here
+            fbottomtexmid = textop * seg.tscale_bottom_y;
         else
-            seg.bottomtexmid =
-                M_FloatToFixed(texlow + seg.toffset_base_y + seg.toffset_bottom_y); // SCALE_TODO: Y scale-factor here
+            fbottomtexmid = texlow * seg.tscale_bottom_y;
+
+        if(seg.tscale_bottom_y > 0)
+            fbottomtexmid += seg.toffset_base_y + seg.toffset_bottom_y;
+        else
+            fbottomtexmid -= seg.toffset_base_y + seg.toffset_bottom_y;
+
+        seg.bottomtexmid = M_FloatToFixed(fbottomtexmid);
     }
     else
         seg.bottomtex = 0;
 
-    seg.midtex      = 0;
-    seg.maskedtex   = !!seg.side->midtexture;
+    seg.midtex    = 0;
+    seg.maskedtex = !!seg.side->midtexture;
+
+    // seg.b_window not initialized yet; will update seg.segtextured later accordingly.
     seg.segtextured = (seg.maskedtex || seg.bottomtex || seg.toptex || seg.t_window);
 
     if(line->linedef->portal && // line->linedef->sidenum[0] != line->linedef->sidenum[1] &&
@@ -1735,7 +1749,7 @@ static void R_2S_Normal(cmapcontext_t &cmapcontext, planecontext_t &planecontext
     // ioanch 20160130: be sure to check for portal line too!
     mark        = (seg.frontsec->lightlevel != seg.backsec->lightlevel || seg.line->linedef->portal ||
             seg.frontsec->midmap != seg.backsec->midmap ||
-            (seg.line->sidedef->midtexture && (seg.line->linedef->extflags & EX_ML_CLIPMIDTEX)));
+            (seg.line->sidedef->midtexture && (seg.line->linedef->extflags & (EX_ML_CLIPMIDTEX | EX_ML_WRAPMIDTEX))));
     marktheight = seg.frontsec->heightsec != seg.backsec->heightsec;
 
     frontc = seg.frontsec->srf.ceiling.height;
@@ -1854,12 +1868,18 @@ static void R_2S_Normal(cmapcontext_t &cmapcontext, planecontext_t &planecontext
         seg.toptex  = texturetranslation[side->toptexture];
         seg.toptexh = textures[side->toptexture]->height;
 
+        float ftoptexmid;
         if(seg.line->linedef->flags & ML_DONTPEGTOP)
-            seg.toptexmid =
-                M_FloatToFixed(textop + seg.toffset_base_y + seg.toffset_top_y); // SCALE_TODO: Y scale-factor here
+            ftoptexmid = textop * seg.tscale_top_y;
         else
-            seg.toptexmid = M_FloatToFixed(texhigh + seg.toptexh + seg.toffset_base_y +
-                                           seg.toffset_top_y); // SCALE_TODO: Y scale-factor here
+            ftoptexmid = texhigh * seg.tscale_top_y + seg.toptexh;
+
+        if(seg.tscale_top_y > 0)
+            ftoptexmid += seg.toffset_base_y + seg.toffset_top_y;
+        else
+            ftoptexmid -= seg.toffset_base_y + seg.toffset_top_y;
+
+        seg.toptexmid = M_FloatToFixed(ftoptexmid);
     }
     else
         seg.toptex = 0;
@@ -1957,18 +1977,26 @@ static void R_2S_Normal(cmapcontext_t &cmapcontext, planecontext_t &planecontext
         seg.bottomtex  = texturetranslation[side->bottomtexture];
         seg.bottomtexh = textures[side->bottomtexture]->height;
 
+        float fbottomtexmid;
         if(seg.line->linedef->flags & ML_DONTPEGBOTTOM)
-            seg.bottomtexmid =
-                M_FloatToFixed(textop + seg.toffset_base_y + seg.toffset_bottom_y); // SCALE_TODO: Y scale-factor here
+            fbottomtexmid = textop * seg.tscale_bottom_y;
         else
-            seg.bottomtexmid =
-                M_FloatToFixed(texlow + seg.toffset_base_y + seg.toffset_bottom_y); // SCALE_TODO: Y scale-factor here
+            fbottomtexmid = texlow * seg.tscale_bottom_y;
+
+        if(seg.tscale_bottom_y > 0)
+            fbottomtexmid += seg.toffset_base_y + seg.toffset_bottom_y;
+        else
+            fbottomtexmid -= seg.toffset_base_y + seg.toffset_bottom_y;
+
+        seg.bottomtexmid = M_FloatToFixed(fbottomtexmid);
     }
     else
         seg.bottomtex = 0;
 
-    seg.midtex      = 0;
-    seg.maskedtex   = !!seg.side->midtexture;
+    seg.midtex    = 0;
+    seg.maskedtex = !!seg.side->midtexture;
+
+    // seg.b_window not initialized yet; will update seg.segtextured later accordingly.
     seg.segtextured = (seg.maskedtex || seg.bottomtex || seg.toptex || seg.t_window);
 
     if(line->linedef->portal && // line->linedef->sidenum[0] != line->linedef->sidenum[1] &&
@@ -2038,12 +2066,18 @@ static void R_1SidedLine(cmapcontext_t &cmapcontext, planecontext_t &planecontex
 
             float texhigh = beyondHeightFloat.ceiling - cb_viewpoint.z;
 
+            float ftoptexmid;
             if(seg.line->linedef->flags & ML_DONTPEGTOP)
-                seg.toptexmid =
-                    M_FloatToFixed(textop + seg.toffset_base_y + seg.toffset_top_y); // SCALE_TODO: Y scale-factor here
+                ftoptexmid = textop * seg.tscale_top_y;
             else
-                seg.toptexmid = M_FloatToFixed(texhigh + seg.toptexh + seg.toffset_base_y +
-                                               seg.toffset_top_y); // SCALE_TODO: Y scale-factor here
+                ftoptexmid = texhigh * seg.tscale_top_y + seg.toptexh;
+
+            if(seg.tscale_top_y > 0)
+                ftoptexmid += seg.toffset_base_y + seg.toffset_top_y;
+            else
+                ftoptexmid -= seg.toffset_base_y + seg.toffset_top_y;
+
+            seg.toptexmid = M_FloatToFixed(ftoptexmid);
 
             seg.high     = view.ycenter - ((beyondHeightFloat.ceiling - cb_viewpoint.z) * i1) - 1.0f;
             seg.high2    = view.ycenter - ((beyondHeightFloat.ceiling - cb_viewpoint.z) * i2) - 1.0f;
@@ -2059,12 +2093,18 @@ static void R_1SidedLine(cmapcontext_t &cmapcontext, planecontext_t &planecontex
 
             float texlow = beyondHeightFloat.floor - cb_viewpoint.z;
 
+            float fbottomtexmid;
             if(seg.line->linedef->flags & ML_DONTPEGBOTTOM)
-                seg.bottomtexmid = M_FloatToFixed(textop + seg.toffset_base_y +
-                                                  seg.toffset_bottom_y); // SCALE_TODO: Y scale-factor here
+                fbottomtexmid = textop * seg.tscale_bottom_y;
             else
-                seg.bottomtexmid = M_FloatToFixed(texlow + seg.toffset_base_y +
-                                                  seg.toffset_bottom_y); // SCALE_TODO: Y scale-factor here
+                fbottomtexmid = texlow * seg.tscale_bottom_y;
+
+            if(seg.tscale_bottom_y > 0)
+                fbottomtexmid += seg.toffset_base_y + seg.toffset_bottom_y;
+            else
+                fbottomtexmid -= seg.toffset_base_y + seg.toffset_bottom_y;
+
+            seg.bottomtexmid = M_FloatToFixed(fbottomtexmid);
 
             seg.low     = view.ycenter - ((beyondHeightFloat.floor - cb_viewpoint.z) * i1);
             seg.low2    = view.ycenter - ((beyondHeightFloat.floor - cb_viewpoint.z) * i2);
@@ -2080,12 +2120,19 @@ static void R_1SidedLine(cmapcontext_t &cmapcontext, planecontext_t &planecontex
         seg.midtex  = texturetranslation[side->midtexture];
         seg.midtexh = textures[side->midtexture]->height;
 
+        float fmidtexmid;
         if(seg.line->linedef->flags & ML_DONTPEGBOTTOM)
-            seg.midtexmid = M_FloatToFixed(texbottom + seg.midtexh + seg.toffset_base_y +
-                                           seg.toffset_mid_y); // SCALE_TODO: Y scale-factor here
+            fmidtexmid = texbottom * seg.tscale_mid_y + seg.midtexh;
         else
-            seg.midtexmid =
-                M_FloatToFixed(textop + seg.toffset_base_y + seg.toffset_mid_y); // SCALE_TODO: Y scale-factor here
+            fmidtexmid = textop * seg.tscale_mid_y;
+
+        if(seg.tscale_mid_y > 0)
+            fmidtexmid += seg.toffset_base_y + seg.toffset_mid_y;
+        else
+            fmidtexmid -= seg.toffset_base_y + seg.toffset_mid_y;
+
+        seg.midtexmid = M_FloatToFixed(fmidtexmid);
+
         seg.skyflat = 0;
     }
     else
@@ -2524,15 +2571,6 @@ static void R_addLine(bspcontext_t &bspcontext, cmapcontext_t &cmapcontext, plan
                                 (linedef.backsector->srf.ceiling.portal && linedef.extflags & EX_ML_UPPERPORTAL)));
     }
 
-    if(lineisportal && t1.x && t2.x && t1.x < t2.x &&
-       ((t1.y >= 0 && t1.y < NEARCLIP && t2.y / t2.x >= t1.y / t1.x) ||
-        (t2.y >= 0 && t2.y < NEARCLIP && t1.y / t1.x <= t2.y / t2.x)))
-    {
-        // handle the edge case where you're right with the nose on a portal line
-        t1.y = t2.y = NEARCLIP;
-        t1.x        = -(t2.x = 10 * FRACUNIT); // some large enough value
-    }
-
     // Use these to prevent portal lines from being cut off by the viewport
     bool clipped     = false;
     bool markx1cover = false;
@@ -2545,7 +2583,9 @@ static void R_addLine(bspcontext_t &bspcontext, cmapcontext_t &cmapcontext, plan
 
         // Simple reject for lines entirely behind the view plane.
         if(t2.y < NEARCLIP)
+        {
             return;
+        }
 
         movey  = NEARCLIP - t1.y;
         t1.x  += (move = movey * ((t2.x - t1.x) / (t2.y - t1.y)));
@@ -2603,7 +2643,9 @@ static void R_addLine(bspcontext_t &bspcontext, cmapcontext_t &cmapcontext, plan
 
     side = line->sidedef;
 
-    seg.toffset_base_x = M_FixedToFloat(side->offset_base_x) + line->offset;
+    seg.toffset_seg_x = line->offset; // line->offset previously part of toffset_base_x. Must be separate for scaling.
+
+    seg.toffset_base_x = M_FixedToFloat(side->offset_base_x);
     seg.toffset_base_y = M_FixedToFloat(side->offset_base_y);
 
     seg.toffset_top_x    = M_FixedToFloat(side->offset_top_x);
@@ -2613,9 +2655,19 @@ static void R_addLine(bspcontext_t &bspcontext, cmapcontext_t &cmapcontext, plan
     seg.toffset_bottom_x = M_FixedToFloat(side->offset_bottom_x);
     seg.toffset_bottom_y = M_FixedToFloat(side->offset_bottom_y);
 
-    seg.toffset_top_x    = R_getAdjustedXOffset(seg.toffset_top_x, seg.toffset_base_x, side->toptexture);
-    seg.toffset_mid_x    = R_getAdjustedXOffset(seg.toffset_mid_x, seg.toffset_base_x, side->midtexture);
-    seg.toffset_bottom_x = R_getAdjustedXOffset(seg.toffset_bottom_x, seg.toffset_base_x, side->bottomtexture);
+    seg.tscale_top_x    = M_FixedToFloat(side->scale_top_x);
+    seg.tscale_top_y    = M_FixedToFloat(side->scale_top_y);
+    seg.tscale_mid_x    = M_FixedToFloat(side->scale_mid_x);
+    seg.tscale_mid_y    = M_FixedToFloat(side->scale_mid_y);
+    seg.tscale_bottom_x = M_FixedToFloat(side->scale_bottom_x);
+    seg.tscale_bottom_y = M_FixedToFloat(side->scale_bottom_y);
+
+    seg.toffset_top_x =
+        R_getAdjustedXOffset(seg.toffset_top_x, seg.toffset_base_x + seg.toffset_seg_x, side->toptexture);
+    seg.toffset_mid_x =
+        R_getAdjustedXOffset(seg.toffset_mid_x, seg.toffset_base_x + seg.toffset_seg_x, side->midtexture);
+    seg.toffset_bottom_x =
+        R_getAdjustedXOffset(seg.toffset_bottom_x, seg.toffset_base_x + seg.toffset_seg_x, side->bottomtexture);
 
     seg.skew_top_step = seg.skew_mid_step = seg.skew_bottom_step = 0.0f;
     seg.skew_top_baseoffset = seg.skew_mid_baseoffset = seg.skew_bottom_baseoffset = 0.0f;

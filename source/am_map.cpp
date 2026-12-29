@@ -1622,7 +1622,7 @@ static void AM_putWuDot(int x, int y, int color, int weight)
     fg    = fg2rgb[color];
     bg    = bg2rgb[*dest];
     fg    = (fg + bg) | 0x1f07c1f;
-    *dest = RGB32k[0][0][fg & (fg >> 15)];
+    *dest = RGB32k[fg & (fg >> 15)];
 }
 
 // Given 65536, we need 2048; 65536 / 2048 == 32 == 2^5
@@ -2487,6 +2487,8 @@ static void AM_drawThings(int colors, int colorrange)
             if(const e_pickupfx_t *effect = P_GetPickUpEffect(t))
                 for(int i = 0; i < effect->numEffects; ++i)
                 {
+                    if(!effect->effects[i])
+                        continue;
                     int lockID = effect->effects[i]->getInt("_lockDefID", -1);
                     int color  = E_GetLockDefColor(lockID, true);
                     if(color)

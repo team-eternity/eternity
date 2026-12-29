@@ -1,6 +1,6 @@
 //
 // The Eternity Engine
-// Copyright (C) 2025 James Haley et al.
+// Copyright (C) 2026 James Haley et al.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -423,7 +423,7 @@ bool P_SetMobjState(Mobj *mobj, statenum_t state)
 
         if(st->action)
         {
-            actionargs_t actionargs;
+            actionargs_t actionargs = {};
 
             actionargs.actiontype = actionargs_t::MOBJFRAME;
             actionargs.actor      = mobj;
@@ -637,13 +637,13 @@ inline static fixed_t P_getMBFBouncerGravity(const Mobj &thing, int multiplier)
 
 static void P_applySlopeGravity(Mobj &thing)
 {
-    if(!thing.zref.sector.floor || thing.z > thing.zref.floor || thing.z < thing.zref.dropoff + STEPSIZE ||
+    if(!thing.zref.slope.floor || thing.z > thing.zref.floor || thing.z < thing.zref.dropoff + STEPSIZE ||
        thing.flags & (MF_NOGRAVITY | MF_NOCLIP | MF_TELEPORT))
     {
         return;
     }
-    const pslope_t *slope = thing.zref.sector.floor->srf.floor.slope;
-    if(!slope || D_abs(slope->zdelta) < FRACUNIT)
+    const pslope_t *slope = thing.zref.slope.floor;
+    if(D_abs(slope->zdelta) < FRACUNIT)
         return;
 
     fixed_t gravity;
@@ -662,15 +662,15 @@ static void P_reduceVelocityBySlope(Mobj &thing)
     // NOTE: we won't check if the floor slope sector is the same as the center point sector, since
     // we want slope clipping to consider the whole bounding box (this will avoid bumpy lines)
 
-    if(!thing.zref.sector.floor)
+    if(!thing.zref.slope.floor)
         return;
 
-    const pslope_t *slope = thing.zref.sector.floor->srf.floor.slope;
-    if(!slope || !slope->zdelta)
+    const pslope_t *slope = thing.zref.slope.floor;
+    if(!slope->zdelta)
         return;
 
     // Offset to the corner that touches the slope. Also add portal if any
-    const linkoffset_t *link        = P_GetLinkOffset(thing.groupid, thing.zref.sector.floor->groupid);
+    const linkoffset_t *link        = P_GetLinkOffset(thing.groupid, *slope->groupid);
     const v2fixed_t     slopeoffset = { ((slope->normal.x < 0) - (slope->normal.x > 0)) * thing.radius + link->x,
                                         ((slope->normal.y < 0) - (slope->normal.y > 0)) * thing.radius + link->y };
     const v2fixed_t     source      = { thing.x, thing.y };
@@ -796,7 +796,7 @@ void P_XYMovement(Mobj *mo)
 
         // killough 3/15/98: Allow objects to drop off
 
-        if(!P_TryMove(mo, ptryx, ptryy, true))
+        if(!P_TryMove(mo, ptryx, ptryy, dropoffType_e::always))
         {
             // blocked move
 
@@ -994,7 +994,8 @@ void P_XYMovement(Mobj *mo)
     // moving corresponding player, except in old demos:
 
     if(mo->momx > -STOPSPEED && mo->momx < STOPSPEED && mo->momy > -STOPSPEED && mo->momy < STOPSPEED &&
-       (!player || !(player->cmd.forwardmove | player->cmd.sidemove) || (player->mo != mo && demo_version >= 203)))
+       (!player || !(player->cmd.forwardmove | player->cmd.sidemove) ||
+        (player->mo != mo && demo_version >= 203 && (comp[comp_voodooscroller] || !(mo->intflags & MIF_SCROLLING)))))
     {
         // if in a walking frame, stop moving
 
@@ -1119,9 +1120,9 @@ static bool P_planeBounce(Mobj &thing, surf_e surf, bool floordecay)
                    (fixed_t)(FRACUNIT * .45);
     };
 
-    if(thing.zref.sector[surf])
+    if(thing.zref.slope[surf])
     {
-        const pslope_t *slope = thing.zref.sector[surf]->srf[surf].slope;
+        const pslope_t *slope = thing.zref.slope[surf];
 
         // ONLY for no-gravity things, apply bouncing according to slope normal.
         // For falling things it has been noticed it's too wacky and unrealistic.
@@ -1132,7 +1133,7 @@ static bool P_planeBounce(Mobj &thing, surf_e surf, bool floordecay)
                            FixedMul(slope->normal.z, thing.momz);
             v3fixed_t normcomp = { FixedMul(prod, slope->normal.x), FixedMul(prod, slope->normal.y),
                                    FixedMul(prod, slope->normal.z) };
-            if(surf == surf_floor || !(thing.zref.sector[surf]->intflags & SIF_SKY))
+            if(surf == surf_floor || !thing.zref.sector[surf] || !(thing.zref.sector[surf]->intflags & SIF_SKY))
             {
                 // always bounce off non-sky ceiling
                 thing.momx -= 2 * normcomp.x;
@@ -1213,9 +1214,7 @@ static void P_ZMovement(Mobj *mo)
     // killough 8/9/98: added support for non-missile objects bouncing
     // (e.g. grenade, mine, pipebomb)
 
-    bool horizontalBounceOnSlope =
-        !mo->momz && ((mo->zref.sector.floor && mo->zref.sector.floor->srf.floor.slope) ||
-                      (mo->zref.sector.ceiling && mo->zref.sector.ceiling->srf.ceiling.slope));
+    bool horizontalBounceOnSlope = !mo->momz && (mo->zref.slope.floor || mo->zref.slope.ceiling);
 
     if(mo->flags & MF_BOUNCES && (mo->momz || horizontalBounceOnSlope))
     {
@@ -1596,7 +1595,7 @@ static const line_t *P_avoidPortalEdges(Mobj &mobj, surf_e surf)
         box[BOXTOP]    = displace.y + AVOID_EDGE_PORTAL_RANGE;
     }
     if(displace.x != mobj.x || displace.y != mobj.y)
-        P_TryMove(&mobj, displace.x, displace.y, 1);
+        P_TryMove(&mobj, displace.x, displace.y, dropoffType_e::always);
 
     return crossedge;
 }
@@ -1699,7 +1698,7 @@ inline static void P_checkMobjProjections(Mobj &mobj)
     if(useportalgroups && (mobj.z != mobj.sprojlast.pos.z || xychanged || spritecomp != mobj.sprojlast.sprite ||
                            mobj.yscale != mobj.sprojlast.yscale))
     {
-        bool checklines = gMapHasLinePortals && xychanged;
+        //        bool checklines = gMapHasLinePortals && xychanged;
         R_CheckMobjProjections(&mobj);
         mobj.sprojlast.pos.x  = mobj.x;
         mobj.sprojlast.pos.y  = mobj.y;
@@ -1839,6 +1838,7 @@ void Mobj::Think()
     if(momx | momy || flags & MF_SKULLFLY)
     {
         P_XYMovement(this);
+        intflags &= ~MIF_SCROLLING;
         if(removed) // killough: mobj was removed
             return;
     }
@@ -2071,7 +2071,7 @@ void Mobj::ThinkRavenFast()
         {
             if(changexy)
             {
-                if(!P_TryMove(this, this->x + xfrac, this->y + yfrac, false))
+                if(!P_TryMove(this, this->x + xfrac, this->y + yfrac, dropoffType_e::never))
                 {
                     // Blocked move
                     P_ExplodeMissile(this, nullptr);
@@ -2215,6 +2215,11 @@ void Mobj::serialize(SaveArchive &arc)
     P_ArchiveArray<int>(arc, counters, NUMMOBJCOUNTERS); // Counters
     P_ArchiveArray<int>(arc, args, NUMMTARGS);           // Arguments
 
+    if(arc.saveVersion() >= 27)
+    {
+        Archive_Skin(arc, skin);
+    }
+
     if(arc.isSaving()) // Saving
     {
         unsigned int temp, targetNum, tracerNum, enemyNum;
@@ -2268,8 +2273,9 @@ void Mobj::serialize(SaveArchive &arc)
                 P_SetSkin(P_GetDefaultSkin(&players[playernum]), playernum); // haleyjd
             }
         }
-        else
+        else if(arc.saveVersion() < 27)
         {
+            // printz 2026: now that we serialize skin, no need to reset it
             // haleyjd 09/26/04: restore monster skins
             // haleyjd 07/23/09: do not clear player->mo->skin here
             if(info->altsprite != -1)
@@ -2496,9 +2502,11 @@ Mobj *P_SpawnMobj(fixed_t x, fixed_t y, fixed_t z, mobjtype_t type, bool nolastl
     mobj->zref.dropoff = mobj->zref.floor = extremesector->srf.floor.getZAt(x + totaldelta.x, y + totaldelta.y);
     mobj->zref.floorgroupid               = extremesector->groupid;
     mobj->zref.sector.floor               = extremesector;
+    mobj->zref.slope.floor                = extremesector->srf.floor.slope;
     extremesector                         = P_ExtremeSectorAtPoint(mobj, surf_ceil, &totaldelta);
     mobj->zref.ceiling                    = extremesector->srf.ceiling.getZAt(x + totaldelta.x, y + totaldelta.y);
     mobj->zref.sector.ceiling             = extremesector;
+    mobj->zref.slope.ceiling              = extremesector->srf.ceiling.slope;
 
     mobj->z = (z == ONFLOORZ ? mobj->zref.floor : z == ONCEILINGZ ? mobj->zref.ceiling - mobj->height : z);
 
@@ -2666,16 +2674,23 @@ int P_FindDoomedNum(int type)
     static struct dnumhash_s
     {
         int first, next;
-    }  *hash;
+    }         *hash;
+    static int cachedNUMMOBJTYPES;
+
     int i;
 
     // Negative type would crash otherwise.
     if(type < 0)
         return -1;
 
-    if(!hash)
+    if(!hash || NUMMOBJTYPES != cachedNUMMOBJTYPES)
     {
-        hash = emalloctag(dnumhash_s *, sizeof(*hash) * NUMMOBJTYPES, PU_CACHE, (void **)&hash);
+        cachedNUMMOBJTYPES = NUMMOBJTYPES;
+        if(!hash)
+            hash = emalloctag(dnumhash_s *, sizeof(*hash) * NUMMOBJTYPES, PU_CACHE, (void **)&hash);
+        else
+            hash = erealloctag(dnumhash_s *, hash, sizeof(*hash) * NUMMOBJTYPES, PU_CACHE, (void **)&hash);
+
         for(i = 0; i < NUMMOBJTYPES; i++)
             hash[i].first = NUMMOBJTYPES;
         for(i = 0; i < NUMMOBJTYPES; i++)
@@ -2706,9 +2721,9 @@ void P_RespawnSpecials()
     mapthing_t  *mthing;
     int          i;
 
-    if(!(dmflags & DM_ITEMRESPAWN) ||                   // only respawn items in deathmatch
-       iquehead == iquetail ||                          // nothing left to respawn?
-       leveltime - itemrespawntime[iquetail] < 30 * 35) // wait 30 seconds
+    if(!(dmflags & DM_ITEMRESPAWN) ||                        // only respawn items in deathmatch
+       iquehead == iquetail ||                               // nothing left to respawn?
+       leveltime - itemrespawntime[iquetail] < 30 * TICRATE) // wait 30 seconds
         return;
 
     mthing = &itemrespawnque[iquetail];
@@ -3560,7 +3575,7 @@ bool P_CheckMissileSpawn(Mobj *th)
         return ok;
 
     // killough 3/15/98: no dropoff (really = don't care for missiles)
-    if(!P_TryMove(th, th->x, th->y, false))
+    if(!P_TryMove(th, th->x, th->y, dropoffType_e::never))
     {
         P_ExplodeMissile(th, nullptr);
         ok = false;
@@ -4080,10 +4095,12 @@ void P_AdjustFloorClip(Mobj *thing)
     // involved (it does its own clipping)
     for(m = thing->touching_sectorlist; m; m = m->m_tnext)
     {
+        if(m->flags & MSN_POLYLINE)
+            continue;
         if(m->m_sector->heightsec == -1 &&
            ((!m->m_sector->srf.floor.slope && thing->z == m->m_sector->srf.floor.height) ||
             (m->m_sector->srf.floor.slope && P_SlopesEqual(thing->zref.sector.floor, m->m_sector, surf_floor) &&
-             thing->z == thing->zref.floor)))
+             thing->z <= thing->zref.floor)))
         {
             fixed_t fclip = E_SectorFloorClip(m->m_sector);
 
@@ -4430,6 +4447,11 @@ void P_NeutralizeForRemoval(Mobj &mobj)
     mobj.flags3                       &= ~(MF3_PASSMOBJ);
     mobj.player                        = nullptr;
     mobj.health                        = -1000;
+}
+
+fixed_t P_GetMeleeRange(const Mobj &mobj)
+{
+    return mbf21_demo ? mobj.info->meleerange : MELEERANGE;
 }
 
 #if 0
@@ -5181,4 +5203,3 @@ AMX_NATIVE_INFO mobj_Natives[] = {
 // Lee's Jan 19 sources
 //
 //----------------------------------------------------------------------------
-

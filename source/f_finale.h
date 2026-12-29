@@ -25,6 +25,7 @@
 #define F_FINALE_H__
 
 #include "info.h"
+#include "p_info.h"
 
 struct event_t;
 
@@ -39,6 +40,9 @@ struct castinfo_t
         int frame;
         int sound;
     } sounds[4];
+
+    char                  *title;
+    DLListItem<castinfo_t> titlelinks;
 };
 
 extern int         max_castorder;
@@ -82,7 +86,7 @@ void F_Ticker();
 // Called by main loop.
 void F_Drawer();
 
-void F_StartFinale(bool secret);
+void F_StartFinale(ExitType type);
 
 #endif
 
