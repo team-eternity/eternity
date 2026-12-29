@@ -1,4 +1,4 @@
-//
+﻿//
 // The Eternity Engine
 // Copyright (C) 2025 James Haley, Max Waine, et al.
 //
@@ -321,7 +321,7 @@ itemremoved_e E_RemoveInventoryItem(const player_t &player, const itemeffect_t *
 void E_InventoryEndHub(const player_t *player);
 
 // Call to completely clear a player's inventory.
-void E_ClearInventory(player_t *player);
+void E_ClearInventory(player_t *player, bool isReset);
 
 // Get allocated size of player inventory arrays
 int E_GetInventoryAllocSize();

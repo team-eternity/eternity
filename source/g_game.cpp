@@ -1,4 +1,4 @@
-//
+﻿//
 // The Eternity Engine
 // Copyright (C) 2025 James Haley et al.
 //
@@ -2453,7 +2453,7 @@ void G_PlayerReborn(int player)
 
     // clear inventory unless otherwise indicated
     if(!(dmflags & DM_KEEPITEMS))
-        E_ClearInventory(p);
+        E_ClearInventory(p, true);
 
     P_GiveRebornInventory(*p);
 }
