@@ -318,7 +318,7 @@ static const lighttable_t *R_calculateLighting(cmapcontext_t &cmapcontext, const
 static void R_renderSegLoop(cmapcontext_t &cmapcontext, planecontext_t &planecontext, portalcontext_t &portalcontext,
                             ZoneHeap &heap, const R_ColumnFunc colfunc, const viewpoint_t &viewpoint,
                             const cbviewpoint_t &cb_viewpoint, const contextbounds_t &bounds, drawseg_t *const ds_p,
-                            cb_seg_t &segclip)
+                            cb_seg_t &segclip, bool mapOnly)
 {
 #ifdef RANGECHECK
     if(segclip.x1 < bounds.startcolumn || segclip.x2 >= bounds.endcolumn || segclip.x1 > segclip.x2)
@@ -489,14 +489,15 @@ static void R_renderSegLoop(cmapcontext_t &cmapcontext, planecontext_t &planecon
                                                                         segclip.tscale_top_y +
                                                                     segclip.skew_top_baseoffset);
 
-                                column.source =
+                                column.source = mapOnly ? nullptr :
                                     R_GetRawColumn(heap, segclip.toptex,
                                                    int(floorf((texx + segclip.toffset_seg_x) * segclip.tscale_top_x +
                                                               segclip.toffset_base_x + segclip.toffset_top_x)));
                                 column.texheight = segclip.toptexh;
                                 column.step      = M_FloatToFixed(basescale * segclip.tscale_top_y);
 
-                                colfunc(column);
+                                if(!mapOnly)
+                                    colfunc(column);
 
                                 ceilingclip[i] = (float)(column.y2 + 1);
                             }
@@ -524,14 +525,15 @@ static void R_renderSegLoop(cmapcontext_t &cmapcontext, planecontext_t &planecon
                                         segclip.skew_bottom_baseoffset);
                                 }
 
-                                column.source =
+                                column.source = mapOnly ? nullptr :
                                     R_GetRawColumn(heap, segclip.bottomtex,
                                                    int(floorf((texx + segclip.toffset_seg_x) * segclip.tscale_bottom_x +
                                                               segclip.toffset_base_x + segclip.toffset_bottom_x)));
                                 column.texheight = segclip.bottomtexh;
                                 column.step      = M_FloatToFixed(basescale * segclip.tscale_bottom_y);
 
-                                colfunc(column);
+                                if(!mapOnly)
+                                    colfunc(column);
 
                                 floorclip[i] = (float)(column.y1 - 1);
                             }
@@ -564,13 +566,14 @@ static void R_renderSegLoop(cmapcontext_t &cmapcontext, planecontext_t &planecon
                             M_FloatToFixed(segclip.skew_mid_step * (segclip.len * basescale) * segclip.tscale_mid_y +
                                            segclip.skew_mid_baseoffset);
 
-                    column.source    = R_GetRawColumn(heap, segclip.midtex,
+                    column.source    = mapOnly ? nullptr : R_GetRawColumn(heap, segclip.midtex,
                                                       int(floorf((texx + segclip.toffset_seg_x) * segclip.tscale_mid_x +
                                                                  segclip.toffset_base_x + segclip.toffset_mid_x)));
                     column.texheight = segclip.midtexh;
                     column.step      = M_FloatToFixed(basescale * segclip.tscale_mid_y);
 
-                    colfunc(column);
+                    if(!mapOnly)
+                        colfunc(column);
 
                     ceilingclip[i] = view.height - 1.0f;
                     floorclip[i]   = 0.0f;
@@ -607,14 +610,15 @@ static void R_renderSegLoop(cmapcontext_t &cmapcontext, planecontext_t &planecon
                                                                 segclip.tscale_top_y +
                                                             segclip.skew_top_baseoffset);
 
-                        column.source =
+                        column.source = mapOnly ? nullptr :
                             R_GetRawColumn(heap, segclip.toptex,
                                            int(floorf((texx + segclip.toffset_seg_x) * segclip.tscale_top_x +
                                                       segclip.toffset_base_x + segclip.toffset_top_x)));
                         column.texheight = segclip.toptexh;
                         column.step      = M_FloatToFixed(basescale * segclip.tscale_top_y);
 
-                        colfunc(column);
+                        if(!mapOnly)
+                            colfunc(column);
 
                         ceilingclip[i] = (float)(column.y2 + 1);
                     }
@@ -657,14 +661,15 @@ static void R_renderSegLoop(cmapcontext_t &cmapcontext, planecontext_t &planecon
                                                             segclip.skew_bottom_baseoffset);
                         }
 
-                        column.source =
+                        column.source = mapOnly ? nullptr :
                             R_GetRawColumn(heap, segclip.bottomtex,
                                            int(floorf((texx + segclip.toffset_seg_x) * segclip.tscale_bottom_x +
                                                       segclip.toffset_base_x + segclip.toffset_bottom_x)));
                         column.texheight = segclip.bottomtexh;
                         column.step      = M_FloatToFixed(basescale * segclip.tscale_bottom_y);
 
-                        colfunc(column);
+                        if(!mapOnly)
+                            colfunc(column);
 
                         floorclip[i] = (float)(column.y1 - 1);
                     }
@@ -1235,9 +1240,9 @@ void R_StoreWallRange(bspcontext_t &bspcontext, cmapcontext_t &cmapcontext, plan
     {
         const R_ColumnFunc colfunc = r_column_engine->DrawColumn;
         R_renderSegLoop(cmapcontext, planecontext, portalcontext, heap, colfunc, viewpoint, cb_viewpoint, bounds, ds_p,
-                        segclip);
+                        segclip, bspcontext.mapOnly);
     }
-    else
+    else if(!bspcontext.mapOnly)
         R_storeTextureColumns(ds_p->maskedtexturecol, ds_p->maskedtextureskew, segclip);
 
     // store clipping arrays

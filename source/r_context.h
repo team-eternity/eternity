@@ -69,6 +69,7 @@ struct bspcontext_t
     cliprange_t *addend;
 
     float *slopemark;
+    bool   mapOnly;
 };
 
 struct cmapcontext_t

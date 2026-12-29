@@ -823,6 +823,9 @@ inline static void R_restoreLastView(const savedview_t &last, viewpoint_t &viewp
 //
 static void R_renderPrimitivePortal(rendercontext_t &context, pwindow_t *window)
 {
+    if(context.bspcontext.mapOnly)
+        return;
+
     viewpoint_t           &viewpoint     = context.view;
     cbviewpoint_t         &cb_viewpoint  = context.cb_view;
     spritecontext_t       &spritecontext = context.spritecontext;
@@ -982,7 +985,8 @@ static void R_renderWorldPortal(rendercontext_t &context, pwindow_t *window)
     // haleyjd: temporary debug
     if(anchored && portalstate->tainted > PORTAL_RECURSION_LIMIT)
     {
-        R_showTainted(context.cmapcontext, planecontext, heap, viewpoint, cb_viewpoint, bounds, window);
+        if(!bspcontext.mapOnly)
+            R_showTainted(context.cmapcontext, planecontext, heap, viewpoint, cb_viewpoint, bounds, window);
 
         portalstate->tainted++;
         int maker = portal->type == R_LINKED ? portal->data.link.maker : portal->data.anchor.maker;
@@ -1094,8 +1098,9 @@ static void R_renderWorldPortal(rendercontext_t &context, pwindow_t *window)
     R_RenderBSPNode(context, numnodes - 1);
 
     // Only push the overlay if this is the head window
-    R_PushPost(viewpoint, cb_viewpoint, bspcontext, spritecontext, *context.heap, bounds, true,
-               window->head == window ? window : nullptr);
+    if(!bspcontext.mapOnly)
+        R_PushPost(viewpoint, cb_viewpoint, bspcontext, spritecontext, *context.heap, bounds, true,
+                   window->head == window ? window : nullptr);
 
     planecontext.floorclip   = floorcliparray;
     planecontext.ceilingclip = ceilingcliparray;

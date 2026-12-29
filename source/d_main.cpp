@@ -637,17 +637,11 @@ static void D_Display()
             if(oldgamestate != GS_LEVEL)
                 R_FillBackScreen(scaledwindow); // draw the pattern into the back screen
 
-            if(automapactive && !automap_overlay)
-            {
+            R_DrawViewBorder(); // redraw border
+            R_RenderPlayerView(&players[displayplayer], camera, automapactive && !automap_overlay);
+
+            if(automapactive)
                 AM_Drawer();
-            }
-            else
-            {
-                R_DrawViewBorder(); // redraw border
-                R_RenderPlayerView(&players[displayplayer], camera);
-                if(automapactive && automap_overlay)
-                    AM_Drawer();
-            }
 
             ST_Drawer(scaledwindow.height == SCREENHEIGHT); // killough 11/98
             HU_Drawer();
