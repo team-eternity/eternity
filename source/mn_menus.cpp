@@ -291,7 +291,6 @@ CONSOLE_COMMAND(mn_newgame, 0)
 
 void MN_QuitDoom()
 {
-    int         quitmsgnum;
     char        quitmsg[128];
     const char *source;
     const char *str        = DEH_String("QUITMSG");
@@ -311,16 +310,30 @@ void MN_QuitDoom()
                                DEH_String("QUITMSG13"),
                                DEH_String("QUITMSG14") };
 
-    quitmsgnum = M_Random() % 15;
-
     // sf: use QUITMSG if it has been replaced in a dehacked file
 
     if(strcmp(str, "")) // support dehacked replacement
-        source = str;
+    {
+        // printz: if other quit messages are subsituted, use them too
+        others[0]               = str;
+        const char **customNext = others + 1;
+        char         mnemonic[10];
+        strcpy(mnemonic, "QUITMSG");
+        for(int i = 1; i <= 14; ++i)
+        {
+            snprintf(mnemonic + 7, sizeof(mnemonic) - 7, "%d", i);
+            if(DEH_StringChanged(mnemonic))
+                *customNext++ = DEH_String(mnemonic);
+        }
+        source = others[M_Random() % (customNext - others)];
+    }
     else if(GameModeInfo->type == Game_Heretic) // haleyjd: heretic support
         source = HTICQUITMSG;
     else // normal doom messages
-        source = others[quitmsgnum];
+    {
+        int quitmsgnum = M_Random() % 15;
+        source         = others[quitmsgnum];
+    }
 
     psnprintf(quitmsg, sizeof(quitmsg), "%s\n\n%s", source, DEH_String("DOSY"));
 

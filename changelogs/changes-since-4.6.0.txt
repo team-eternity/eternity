@@ -25,6 +25,7 @@ Improvements:
   in map info also exists.
 * UMAPINFO maximum episode count increased to 10.
 * Huge maps now behave properly with the blockmap.
+* Added missing HUSTR_SECRETFOUND and QUITMSG1...14 Dehacked string references from other ports.
 
 Bug fixes:
 * Major stability improvements with EDF and Dehacked.
