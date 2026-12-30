@@ -1,4 +1,4 @@
-//
+﻿//
 // The Eternity Engine
 // Copyright (C) 2026 James Haley et al.
 //
@@ -406,9 +406,11 @@ static dehflags_t deh_mobjflags[] = {
     { "RANGEEIGHTH",        0x80000000, 3 }, // uses eighth actual distance
 
     // flags5 bits
-    { "NOTAUTOAIMED",       0x00000001, 4 }, // can't be autoaimed (for real)
-    { "FULLVOLSOUNDS",      0x00000002, 4 }, // full-volume see/death sounds
-    { "ACTLIKEBRIDGE",      0x00000004, 4 }, // unmoved by sector actions, and pickups can sit atop
+    { "NOTAUTOAIMED",           0x00000001, 4 }, // can't be autoaimed (for real)
+    { "FULLVOLSOUNDS",          0x00000002, 4 }, // full-volume see/death sounds
+    { "ACTLIKEBRIDGE",          0x00000004, 4 }, // unmoved by sector actions, and pickups can sit atop
+    { "NOSEEKINVISIBLEPLAYERS", 0x00000008, 4 }, // seeker missiles ignore players with invisibility powers
+    { "IGNORESEEKER",           0x00000010, 4 }, // invisible to seeker missiles
 
     { nullptr,             0 }             // nullptr terminator
 };

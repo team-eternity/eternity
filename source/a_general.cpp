@@ -1,4 +1,4 @@
-//
+﻿//
 // The Eternity Engine
 // Copyright (C) 2025 James Haley et al.
 //
@@ -848,6 +848,12 @@ void A_GenTracer(actionargs_t *actionargs)
     if(!actor->info->speed)
     {
         doom_warningf("A_GenTracer: division by zero");
+        return;
+    }
+
+    if(!P_SeekerCanTrack(actor, dest))
+    {
+        P_ClearTarget(actor->tracer);
         return;
     }
 
