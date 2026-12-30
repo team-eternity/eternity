@@ -1,4 +1,4 @@
-﻿Changes since v4.05.04
+Changes since v4.05.04
 ======================
 
 Features

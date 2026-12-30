@@ -4471,9 +4471,10 @@ bool P_SeekerCanTrack(const Mobj *actor, const Mobj *target)
     if(!actor || !target || target->flags5 & MF5_IGNORESEEKER)
         return false;
 
-    if(actor->flags5 & MF5_NOSEEKINVISIBLE)
-        return !(target->player && (target->player->powers[pw_invisibility].isActive() ||
-                                    target->player->powers[pw_totalinvis].isActive()));
+    if(actor->flags5 & MF5_NOSEEKINVISIBLEPLAYERS && target->player)
+        return !(target->player->powers[pw_invisibility].isActive() ||
+                 target->player->powers[pw_totalinvis].isActive() || 
+                 target->player->powers[pw_ghost].isActive());
 
     return true;
 }

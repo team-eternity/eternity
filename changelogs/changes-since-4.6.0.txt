@@ -10,8 +10,8 @@ Features:
 * Added "freeaim" and "jumping" from UMAPINFO. "Crouching" is recognized but does not enable the feature.
 * Added "enddemon" from UMAPINFO, and now "endbunny", "enddemon" and "endcast" when set to false will clear the finale.
 * Added "endpalette" from UMAPINFO.
-* New thing type flag NOSEEKINVISIBLE for projectiles, which prevents the seeker from targeting players with 
-  invisibility powerup active (thanks to DRON12261).
+* New thing type flag NOSEEKINVISIBLEPLAYERS for projectiles, preventing them from tracking players with invisibility,
+  total invisibility, or ghost powers active (thanks to DRON12261).
 * New thing type flag IGNORESEEKER for things, which prevents them from being targeted by seekers (thanks to 
   DRON12261).
 
