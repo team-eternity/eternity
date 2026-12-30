@@ -1017,7 +1017,7 @@ bool AM_Responder(const event_t *ev)
 
         case ka_map_overlay:
             automap_overlay = !automap_overlay;
-            doom_printf("Overlay mode %s", automap_overlay ? "on" : "off");
+            doom_printf("%s", DEH_String(automap_overlay ? "AMSTR_OVERLAYON" : "AMSTR_OVERLAYOFF"));
             AM_Start(); // refresh view size
             return true;
 

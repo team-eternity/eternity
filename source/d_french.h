@@ -247,6 +247,9 @@ constexpr const char AMSTR_GRIDOFF[] = "GRILLE OFF";
 constexpr const char AMSTR_MARKEDSPOT[]   = "REPERE MARQUE ";
 constexpr const char AMSTR_MARKSCLEARED[] = "REPERES EFFACES ";
 
+constexpr const char AMSTR_OVERLAYON[]  = "MODE SUPERPOSITION ON";
+constexpr const char AMSTR_OVERLAYOFF[] = "MODE SUPERPOSITION OFF";
+
 //
 //  ST_stuff.C
 //

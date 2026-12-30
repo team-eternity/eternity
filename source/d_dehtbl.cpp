@@ -309,6 +309,8 @@ static const char *s_AMSTR_GRIDON       = AMSTR_GRIDON;
 static const char *s_AMSTR_GRIDOFF      = AMSTR_GRIDOFF;
 static const char *s_AMSTR_MARKEDSPOT   = AMSTR_MARKEDSPOT;
 static const char *s_AMSTR_MARKSCLEARED = AMSTR_MARKSCLEARED;
+static const char *s_AMSTR_OVERLAYON    = AMSTR_OVERLAYON;
+static const char *s_AMSTR_OVERLAYOFF   = AMSTR_OVERLAYOFF;
 static const char *s_STSTR_MUS          = STSTR_MUS;
 static const char *s_STSTR_NOMUS        = STSTR_NOMUS;
 static const char *s_STSTR_DQDON        = STSTR_DQDON;
@@ -809,6 +811,8 @@ dehstr_t deh_strlookup[] = {
     { &s_AMSTR_GRIDOFF,            "AMSTR_GRIDOFF"            },
     { &s_AMSTR_MARKEDSPOT,         "AMSTR_MARKEDSPOT"         },
     { &s_AMSTR_MARKSCLEARED,       "AMSTR_MARKSCLEARED"       },
+    { &s_AMSTR_OVERLAYON,          "AMSTR_OVERLAYON"          },
+    { &s_AMSTR_OVERLAYOFF,         "AMSTR_OVERLAYOFF"         },
     { &s_STSTR_MUS,                "STSTR_MUS"                },
     { &s_STSTR_NOMUS,              "STSTR_NOMUS"              },
     { &s_STSTR_DQDON,              "STSTR_DQDON"              },

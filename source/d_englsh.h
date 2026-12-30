@@ -372,6 +372,9 @@ constexpr const char AMSTR_GRIDOFF[] = "Grid OFF";
 constexpr const char AMSTR_MARKEDSPOT[]   = "Marked Spot";
 constexpr const char AMSTR_MARKSCLEARED[] = "All Marks Cleared";
 
+constexpr const char AMSTR_OVERLAYON[]  = "Overlay mode on";
+constexpr const char AMSTR_OVERLAYOFF[] = "Overlay mode off";
+
 //
 //  ST_stuff.C
 //
