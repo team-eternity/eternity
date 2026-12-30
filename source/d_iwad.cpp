@@ -547,6 +547,7 @@ static char **iwadVarForNum[NUMPICKIWADS] = {
     &gi_path_hticsw, &gi_path_hticreg,  &gi_path_sosr,   // Heretic
     &gi_path_fdoom,  &gi_path_fdoomu,   &gi_path_freedm, // Freedoom
     &gi_path_rekkr,                                      // Rekkr
+    &gi_path_chex, &gi_path_chex3v, &gi_path_chex3d2,    // Chex Quest
 };
 
 //
@@ -634,6 +635,7 @@ static iwadpathmatch_t iwadMatchers[] = {
     { MATCH_GAME, "tnt",       { &gi_path_tnt,      nullptr,           nullptr         } },
     { MATCH_GAME, "plutonia",  { &gi_path_plut,     nullptr,           nullptr         } },
     { MATCH_GAME, "hacx",      { &gi_path_hacx,     nullptr,           nullptr         } },
+    { MATCH_GAME, "chex",      { &gi_path_chex,     nullptr,           nullptr         } },
     { MATCH_GAME, "heretic",   { &gi_path_sosr,     &gi_path_hticreg,  &gi_path_hticsw } },
 
     // -iwad matches
@@ -645,6 +647,9 @@ static iwadpathmatch_t iwadMatchers[] = {
     { MATCH_IWAD, "tnt",       { &gi_path_tnt,      nullptr,           nullptr         } },
     { MATCH_IWAD, "plutonia",  { &gi_path_plut,     nullptr,           nullptr         } },
     { MATCH_IWAD, "hacx",      { &gi_path_hacx,     nullptr,           nullptr         } },
+    { MATCH_IWAD, "chex",      { &gi_path_chex,     nullptr,           nullptr         } },
+    { MATCH_IWAD, "chex3v",    { &gi_path_chex3v,   nullptr,           nullptr         } },
+    { MATCH_IWAD, "chex3d2",   { &gi_path_chex3d2,  nullptr,           nullptr         } },
     { MATCH_IWAD, "heretic1",  { &gi_path_hticsw,   nullptr,           nullptr         } },
     { MATCH_IWAD, "heretic",   { &gi_path_sosr,     &gi_path_hticreg,  nullptr         } },
     { MATCH_IWAD, "freedoom2", { &gi_path_fdoom,    nullptr,           nullptr         } },
@@ -862,6 +867,10 @@ static void D_checkIWAD_WAD(FILE *fp, const char *iwadname, iwadcheck_t &version
             version.freedm = true;
         else if(!lumpnamecmp(n, "HACX-R"))
             ++hacx;
+        else if(!lumpnamecmp(n, "CQ2TITLE"))
+            version.chex3v = true;
+        else if(!lumpnamecmp(n, "POSSH0M0"))
+            version.chex = true;
         else if(!lumpnamecmp(n, "M_ACPT") || // haleyjd 11/03/12: BFG Edition
                 !lumpnamecmp(n, "M_CAN") || !lumpnamecmp(n, "M_EXITO") || !lumpnamecmp(n, "M_CHG") ||
                 !lumpnamecmp(n, "DMENUPIC"))
@@ -935,7 +944,13 @@ static void D_checkIWAD_WAD(FILE *fp, const char *iwadname, iwadcheck_t &version
             version.gamemode   = commercial;
         }
         else if(ud >= 9)
+        {
+            if(version.chex)
+            {
+                version.gamemission = pack_chex;
+            }
             version.gamemode = retail;
+        }
         else if(rg >= 18)
             version.gamemode = registered;
         else if(sw >= 9)
@@ -958,6 +973,7 @@ static zipmission_t zipMissions[] = {
     { "doom retail",        retail,     doom      },
     { "doom registered",    registered, doom      },
     { "doom shareware",     shareware,  doom      },
+    { "doom chex",          retail,     pack_chex },
     { "doom2 commercial",   commercial, doom2     },
     { "doom2 tnt",          commercial, pack_tnt  },
     { "doom2 plutonia",     commercial, pack_plut },
@@ -1114,6 +1130,7 @@ const char *const standard_iwads[] = {
     "/doom1.wad",    // Shareware DOOM
     "/heretic.wad",  // Heretic  -- haleyjd 10/10/05
     "/heretic1.wad", // Shareware Heretic
+    "/chex.wad",     // Chex Quest
 
     // Unofficial IWADs
     "/freedoom2.wad", // Freedoom Phase 2         -- haleyjd 01/11/14
@@ -1125,6 +1142,8 @@ const char *const standard_iwads[] = {
     "/bfgdoom.wad",   // BFG Edition UDoom IWAD   -- haleyjd 11/03/12
     "/bfgdoom2.wad",  // BFG Edition DOOM2 IWAD   -- haleyjd 11/03/12
     "/rekkrsa.wad",   // Rekkr standalone version -- MaxW: 2018/07/15
+    "/chex3v.wad",    // Chex Quest 3: Vanilla Edition
+    "/chex3d2.wad",   // Chex Quest 3: Modding Edition
 };
 
 int nstandard_iwads = earrlen(standard_iwads);
@@ -1509,6 +1528,9 @@ static void D_identifyIWAD()
         version.freedoom    = false;
         version.freedm      = false;
         version.bfgedition  = false;
+        version.rekkr       = false;
+        version.chex        = false;
+        version.chex3v      = false;
         version.error       = false;
         version.flags       = IWADF_FATALNOTOPEN | IWADF_FATALNOTWAD;
 

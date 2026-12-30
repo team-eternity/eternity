@@ -210,7 +210,13 @@ void MN_DoomNewGame()
     if(GameModeInfo->numEpisodes < 4)
         menu_episode.menuitems[3].type = it_end;
 
-    MN_StartMenu(&menu_episode);
+    // in chex quest, use 1 episode and skip to new game menu
+    if(GameModeInfo->missionInfo->id == pack_chex) {
+        menu_episode.menuitems[1].type = it_end;
+        MN_StartMenu(&menu_newgame);
+    } else {
+        MN_StartMenu(&menu_episode);
+    }
 }
 
 //
@@ -801,6 +807,12 @@ static menuitem_t mn_wadiwad3_items[] = {
     { it_variable, "Freedoom Phase 1:",       "iwad_freedoomu", nullptr,    MENUITEM_LALIGNED },
     { it_variable, "Freedoom Phase 2:",       "iwad_freedoom",  nullptr,    MENUITEM_LALIGNED },
     { it_variable, "FreeDM:",                 "iwad_freedm",    nullptr,    MENUITEM_LALIGNED },
+    { it_gap,      nullptr,                   nullptr,          nullptr,    0                 },
+    { it_info,     "IWAD Paths - Chex Quest", nullptr,          nullptr,    MENUITEM_CENTERED },
+    { it_gap,      nullptr,                   nullptr,          nullptr,    0                 },
+    { it_variable, "Chex Quest 1:",          "iwad_chex",       nullptr,    MENUITEM_LALIGNED },
+    { it_variable, "Chex 3 Vanilla:",        "iwad_chex3v",     nullptr,    MENUITEM_LALIGNED },
+    { it_variable, "Chex 3 Modding:",        "iwad_chex3d2",    nullptr,    MENUITEM_LALIGNED },
     { it_gap,      nullptr,                   nullptr,          nullptr,    0                 },
     { it_info,     "Mission Packs",           nullptr,          nullptr,    MENUITEM_CENTERED },
     { it_gap,      nullptr,                   nullptr,          nullptr,    0                 },

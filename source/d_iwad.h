@@ -56,6 +56,8 @@ struct iwadcheck_t
     bool          freedm;
     bool          bfgedition;
     bool          rekkr;
+    bool          chex;
+    bool          chex3v;
 };
 
 void D_CheckIWAD(const char *iwadname, iwadcheck_t &version);

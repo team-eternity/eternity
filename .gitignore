@@ -32,6 +32,12 @@ vc2017/Debug/
 *.framework.version.txt
 base/*.bak
 base/system.cfg
+base/chex/eternity.pke
+base/chex/keys.csc
+base/chex/Eternity.cfg
+base/chex/tranmap.dat
+base/chex/*.dsg
+base/chex/*.bak
 base/doom/eternity.pke
 base/doom/keys.csc
 base/doom/Eternity.cfg
