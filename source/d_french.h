@@ -221,6 +221,9 @@ constexpr const char HUSTR_TALKTOSELF5[] = "VOUS ETES LARGUE...";
 
 constexpr const char HUSTR_MESSAGESENT[] = "[MESSAGE ENVOYE]";
 
+constexpr const char HUSTR_WPNHAVEPRI[] = "L'ARME A ENCORE DES MUNITIONS PRINCIPALES.";
+constexpr const char HUSTR_WPNHAVESEC[] = "L'ARME A ENCORE DES MUNITIONS SECONDAIRES.";
+
 // The following should NOT be changed unless it seems
 // just AWFULLY necessary
 

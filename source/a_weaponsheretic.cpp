@@ -135,14 +135,14 @@ void A_FireGoldWandPL2(actionargs_t *actionargs)
     P_WeaponSound(mo, sfx_gldhit);
 }
 
-void A_FireMacePL1B(actionargs_t *actionargs)
+static void A_FireMacePL1B(actionargs_t *actionargs)
 {
     Mobj     *pmo    = actionargs->actor;
     player_t *player = pmo->player;
     Mobj     *ball;
     angle_t   angle;
 
-    if(!player || !P_CheckAmmo(*player))
+    if(!player || P_CheckAmmo(*player) != CheckAmmo::have)
         return;
 
     P_SubtractAmmo(*player, -1);
@@ -183,7 +183,7 @@ void A_FireMacePL1(actionargs_t *actionargs)
         A_FireMacePL1B(actionargs);
         return;
     }
-    if(!P_CheckAmmo(*player))
+    if(P_CheckAmmo(*player) != CheckAmmo::have)
         return;
 
     const int tnum = E_SafeThingType(MT_MACEFX1);
@@ -502,7 +502,7 @@ void A_FireSkullRodPL1(actionargs_t *actionargs)
 {
     player_t *player = actionargs->actor->player;
 
-    if(!player || !P_CheckAmmo(*player))
+    if(!player || P_CheckAmmo(*player) != CheckAmmo::have)
         return;
 
     P_SubtractAmmo(*player, -1);
@@ -518,7 +518,7 @@ void A_FireSkullRodPL2(actionargs_t *actionargs)
 {
     player_t *player = actionargs->actor->player;
 
-    if(!player || !P_CheckAmmo(*player))
+    if(!player || P_CheckAmmo(*player) != CheckAmmo::have)
         return;
 
     P_SubtractAmmo(*player, deathmatch ? 1 : -1);

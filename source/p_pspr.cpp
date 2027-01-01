@@ -477,11 +477,29 @@ int P_WeaponPreferred(int w1, int w2)
 // If not, selects the next weapon to use.
 // (only in demo_compatibility mode -- killough 3/22/98)
 //
-bool P_CheckAmmo(player_t &player)
+CheckAmmo P_CheckAmmo(player_t &player)
 {
     // Return if current ammunition sufficient.
-    if(P_WeaponHasAmmo(player, player.readyweapon))
-        return true;
+    if(demo_version >= 407)
+    {
+        const bool altFireAvailable = E_WeaponHasAltFire(player.readyweapon);
+        if(player.attackdown & AT_SECONDARY && altFireAvailable)
+        {
+            if(P_WeaponHasAmmoAlt(player, player.readyweapon))
+                return CheckAmmo::have;
+            if(P_WeaponHasAmmo(player, player.readyweapon))
+                return CheckAmmo::otherAmmo;
+        }
+        else if(player.attackdown & AT_PRIMARY)
+        {
+            if(P_WeaponHasAmmo(player, player.readyweapon))
+                return CheckAmmo::have;
+            if(altFireAvailable && P_WeaponHasAmmoAlt(player, player.readyweapon))
+                return CheckAmmo::otherAmmo;
+        }
+    }
+    else if(P_WeaponHasAmmo(player, player.readyweapon))
+        return CheckAmmo::have;
 
     // Out of ammo, pick a weapon to change to.
     //
@@ -510,7 +528,7 @@ bool P_CheckAmmo(player_t &player)
         P_SetPsprite(player, ps_weapon, player.readyweapon->downstate);
     }
 
-    return false;
+    return CheckAmmo::change;
 }
 
 //
@@ -584,13 +602,14 @@ int lastshottic; // killough 3/22/98
 //
 // P_FireWeapon.
 //
-static void P_FireWeapon(player_t &player)
+static CheckAmmo P_FireWeapon(player_t &player)
 {
     statenum_t    newstate;
     weaponinfo_t *weapon;
 
-    if(!P_CheckAmmo(player))
-        return;
+    const CheckAmmo checkAmmo = P_CheckAmmo(player);
+    if(checkAmmo != CheckAmmo::have)
+        return checkAmmo;
 
     weapon = player.readyweapon;
 
@@ -604,18 +623,25 @@ static void P_FireWeapon(player_t &player)
         P_NoiseAlert(player.mo, player.mo);
 
     lastshottic = gametic; // killough 3/22/98
+    return checkAmmo;
 }
 
 //
 // Do a weapon's alt fire
 //
-static void P_fireWeaponAlt(player_t &player)
+static CheckAmmo P_fireWeaponAlt(player_t &player)
 {
     statenum_t    newstate;
     weaponinfo_t *weapon = player.readyweapon;
 
-    if(!P_WeaponHasAmmoAlt(player, weapon) || !E_WeaponHasAltFire(weapon))
-        return;
+    if(demo_version >= 407)
+    {
+        const CheckAmmo checkAmmo = P_CheckAmmo(player);
+        if(checkAmmo != CheckAmmo::have)
+            return checkAmmo;
+    }
+    else if(!P_WeaponHasAmmoAlt(player, weapon) || !E_WeaponHasAltFire(weapon))
+        return CheckAmmo::otherAmmo;
 
     P_SetMobjState(player.mo, player.mo->info->missilestate);
     newstate = player.refire && weapon->holdstate_alt ? weapon->holdstate_alt : weapon->atkstate_alt;
@@ -627,6 +653,7 @@ static void P_fireWeaponAlt(player_t &player)
         P_NoiseAlert(player.mo, player.mo);
 
     lastshottic = gametic; // killough 3/22/98
+    return CheckAmmo::have;
 }
 
 //
@@ -649,32 +676,41 @@ static bool P_executeWeaponState(player_t *player, const int weaponinfo_t::*stat
 //
 static bool P_tryExecuteWeaponState(player_t &player, pspdef_t *psp)
 {
+    const bool pressed = !!(player.attackdown & AT_ALL);
     if(player.cmd.buttons & BT_ATTACK)
     {
-        if(!(player.attackdown & AT_ALL) || !(player.readyweapon->flags & WPF_NOAUTOFIRE))
+        if(!pressed || !(player.readyweapon->flags & WPF_NOAUTOFIRE))
         {
             player.attackdown = AT_PRIMARY;
-            P_FireWeapon(player);
-            if(centerfire)
+            const CheckAmmo checkAmmo = P_FireWeapon(player);
+            const bool fired = checkAmmo == CheckAmmo::have || demo_version < 407;
+            if(fired && centerfire)
             {
                 psp->renderpos = { FRACUNIT, WEAPONTOP };
                 psp->backupPosition();
             }
-            return true;
+            if(fired)
+                return true;    // behave as if it wasn't fired if P_FireWeapon got halted by lack of ammo
+            if(!pressed && checkAmmo == CheckAmmo::otherAmmo)
+                doom_printf(DEH_String("HUSTR_WPNHAVESEC"));
         }
     }
     else if(player.cmd.buttons & BTN_ATTACK_ALT && E_WeaponHasAltFire(player.readyweapon))
     {
-        if(!(player.attackdown & AT_ALL) || !(player.readyweapon->flags & WPF_NOAUTOFIRE))
+        if(!pressed || !(player.readyweapon->flags & WPF_NOAUTOFIRE))
         {
             player.attackdown = AT_SECONDARY;
-            P_fireWeaponAlt(player);
-            if(centerfire)
+            const CheckAmmo checkAmmo = P_fireWeaponAlt(player);
+            const bool fired = checkAmmo == CheckAmmo::have || demo_version < 407;
+            if(fired && centerfire)
             {
                 psp->renderpos = { FRACUNIT, WEAPONTOP };
                 psp->backupPosition();
             }
-            return true;
+            if(fired)
+                return true;
+            if(!pressed && checkAmmo == CheckAmmo::otherAmmo)
+                doom_printf(DEH_String("HUSTR_WPNHAVEPRI"));
         }
     }
     else
@@ -914,7 +950,7 @@ void A_WeaponReady(actionargs_t *actionargs)
         if(!(player->attackdown & AT_PRIMARY) || !(player->readyweapon->flags & WPF_NOAUTOFIRE))
         {
             player->attackdown = AT_PRIMARY;
-            P_FireWeapon(*player);
+            P_FireWeapon(*player); // demo-compatible behaviour here; don't check if it was fired
             if(centerfire)
             {
                 psp->renderpos = { FRACUNIT, WEAPONTOP };
@@ -1015,8 +1051,15 @@ void A_CheckReload(actionargs_t *actionargs)
     if(!player)
         return;
 
-    if(!P_CheckAmmo(*player) && demo_version >= 331)
+    const CheckAmmo checkAmmo = P_CheckAmmo(*player);
+    if(checkAmmo == CheckAmmo::change && demo_version >= 331)
         P_SetPsprite(*player, ps_weapon, player->readyweapon->downstate);
+    else if(checkAmmo == CheckAmmo::otherAmmo && demo_version >= 407)
+    {
+        // if however we have alternative ammo, we should still cancel the reloading animation of the current weapon,
+        // but go into the "ready" state
+        P_SetPsprite(*player, ps_weapon, player->readyweapon->readystate);
+    }
 }
 
 //

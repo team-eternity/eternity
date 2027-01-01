@@ -346,6 +346,9 @@ constexpr const char HUSTR_TALKTOSELF5[] = "You've lost it...";
 
 constexpr const char HUSTR_MESSAGESENT[] = "[Message Sent]";
 
+constexpr const char HUSTR_WPNHAVEPRI[] = "Weapon still has primary ammo.";
+constexpr const char HUSTR_WPNHAVESEC[] = "Weapon still has secondary ammo.";
+
 // The following should NOT be changed unless it seems
 // just AWFULLY necessary
 

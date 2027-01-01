@@ -423,7 +423,8 @@ void G_BuildTiccmd(ticcmd_t *cmd)
         //
         // killough 3/26/98, 4/2/98: fix autoswitch when no weapons are left
 
-        if((!demo_compatibility && (p.attackdown & AT_PRIMARY) && !P_CheckAmmo(p)) || gameactions[ka_nextweapon])
+        if((!demo_compatibility && (p.attackdown & AT_PRIMARY) && P_CheckAmmo(p) != CheckAmmo::have) ||
+           gameactions[ka_nextweapon])
         {
             newweapon = P_SwitchWeaponOldDoom(p); // phares
         }

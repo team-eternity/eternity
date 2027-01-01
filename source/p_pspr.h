@@ -102,8 +102,15 @@ bool P_WeaponHasAmmoAlt(const player_t &player, const weaponinfo_t *weapon);
 
 int P_CycleWeapon(const player_t &player, CycleDir dir, uint8_t *slotindex = nullptr);
 
+enum class CheckAmmo
+{
+    change,
+    have,
+    otherAmmo
+};
+
 weapontype_t P_SwitchWeaponOldDoom(const player_t &player);
-bool         P_CheckAmmo(player_t &player);
+CheckAmmo    P_CheckAmmo(player_t &player);
 void         P_SubtractAmmo(const player_t &player, int compat_amt);
 void         P_SubtractAmmoAmount(player_t &player, int amount);
 void         P_SetupPsprites(player_t &curplayer);

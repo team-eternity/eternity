@@ -299,6 +299,8 @@ static const char *s_HUSTR_TALKTOSELF3  = HUSTR_TALKTOSELF3;
 static const char *s_HUSTR_TALKTOSELF4  = HUSTR_TALKTOSELF4;
 static const char *s_HUSTR_TALKTOSELF5  = HUSTR_TALKTOSELF5;
 static const char *s_HUSTR_MESSAGESENT  = HUSTR_MESSAGESENT;
+static const char *s_HUSTR_WPNHAVEPRI   = HUSTR_WPNHAVEPRI;
+static const char *s_HUSTR_WPNHAVESEC   = HUSTR_WPNHAVESEC;
 static const char *s_HUSTR_PLRGREEN     = HUSTR_PLRGREEN;
 static const char *s_HUSTR_PLRINDIGO    = HUSTR_PLRINDIGO;
 static const char *s_HUSTR_PLRBROWN     = HUSTR_PLRBROWN;
@@ -800,6 +802,8 @@ dehstr_t deh_strlookup[] = {
     { &s_HUSTR_TALKTOSELF4,        "HUSTR_TALKTOSELF4"        },
     { &s_HUSTR_TALKTOSELF5,        "HUSTR_TALKTOSELF5"        },
     { &s_HUSTR_MESSAGESENT,        "HUSTR_MESSAGESENT"        },
+    { &s_HUSTR_WPNHAVEPRI,         "HUSTR_WPNHAVEPRI"         },
+    { &s_HUSTR_WPNHAVESEC,         "HUSTR_WPNHAVESEC"         },
     { &s_HUSTR_PLRGREEN,           "HUSTR_PLRGREEN"           },
     { &s_HUSTR_PLRINDIGO,          "HUSTR_PLRINDIGO"          },
     { &s_HUSTR_PLRBROWN,           "HUSTR_PLRBROWN"           },
