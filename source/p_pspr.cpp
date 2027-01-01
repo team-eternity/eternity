@@ -681,27 +681,27 @@ static bool P_tryExecuteWeaponState(player_t &player, pspdef_t *psp)
     {
         if(!pressed || !(player.readyweapon->flags & WPF_NOAUTOFIRE))
         {
-            player.attackdown = AT_PRIMARY;
+            player.attackdown         = AT_PRIMARY;
             const CheckAmmo checkAmmo = P_FireWeapon(player);
-            const bool fired = checkAmmo == CheckAmmo::have || demo_version < 407;
+            const bool      fired     = checkAmmo == CheckAmmo::have || demo_version < 407;
             if(fired && centerfire)
             {
                 psp->renderpos = { FRACUNIT, WEAPONTOP };
                 psp->backupPosition();
             }
             if(fired)
-                return true;    // behave as if it wasn't fired if P_FireWeapon got halted by lack of ammo
+                return true; // behave as if it wasn't fired if P_FireWeapon got halted by lack of ammo
             if(!pressed && checkAmmo == CheckAmmo::otherAmmo)
-                doom_printf(DEH_String("HUSTR_WPNHAVESEC"));
+                doom_printf("%s", DEH_String("HUSTR_WPNHAVESEC"));
         }
     }
     else if(player.cmd.buttons & BTN_ATTACK_ALT && E_WeaponHasAltFire(player.readyweapon))
     {
         if(!pressed || !(player.readyweapon->flags & WPF_NOAUTOFIRE))
         {
-            player.attackdown = AT_SECONDARY;
+            player.attackdown         = AT_SECONDARY;
             const CheckAmmo checkAmmo = P_fireWeaponAlt(player);
-            const bool fired = checkAmmo == CheckAmmo::have || demo_version < 407;
+            const bool      fired     = checkAmmo == CheckAmmo::have || demo_version < 407;
             if(fired && centerfire)
             {
                 psp->renderpos = { FRACUNIT, WEAPONTOP };
@@ -710,7 +710,7 @@ static bool P_tryExecuteWeaponState(player_t &player, pspdef_t *psp)
             if(fired)
                 return true;
             if(!pressed && checkAmmo == CheckAmmo::otherAmmo)
-                doom_printf(DEH_String("HUSTR_WPNHAVEPRI"));
+                doom_printf("%s", DEH_String("HUSTR_WPNHAVEPRI"));
         }
     }
     else
