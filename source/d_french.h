@@ -39,26 +39,41 @@ constexpr const char D_CDROM[]  = "VERSION CD-ROM: DEFAULT.CFG DANS C:\\DOOMDATA
 //
 #define PRESSKEY    "APPUYEZ SUR UNE TOUCHE."
 #define PRESSYN     "APPUYEZ SUR Y OU N"
-constexpr const char QUITMSG[]   = "VOUS VOULEZ VRAIMENT\nQUITTER CE SUPER JEU?";
-constexpr const char LOADNET[]   = "VOUS NE POUVEZ PAS CHARGER\nUN JEU EN RESEAU!\n\n" PRESSKEY;
-constexpr const char QLOADNET[]  = "CHARGEMENT RAPIDE INTERDIT EN RESEAU!\n\n" PRESSKEY;
-constexpr const char QSAVESPOT[] = "VOUS N'AVEZ PAS CHOISI UN EMPLACEMENT!\n\n" PRESSKEY;
-constexpr const char SAVEDEAD[]  = "VOUS NE POUVEZ PAS SAUVER SI VOUS NE JOUEZ "
-                                   "PAS!\n\n" PRESSKEY;
-constexpr const char QSPROMPT[]  = "SAUVEGARDE RAPIDE DANS LE FICHIER \n\n'%s'?\n\n" PRESSYN;
-constexpr const char QLPROMPT[]  = "VOULEZ-VOUS CHARGER LA SAUVEGARDE"
-                                   "\n\n'%s'?\n\n" PRESSYN;
-constexpr const char NEWGAME[]   = "VOUS NE POUVEZ PAS LANCER\n"
-                                   "UN NOUVEAU JEU SUR RESEAU.\n\n" PRESSKEY;
-constexpr const char NIGHTMARE[] = "VOUS CONFIRMEZ? CE NIVEAU EST\n"
-                                   "VRAIMENT IMPITOYABLE!n" PRESSYN;
-constexpr const char SWSTRING[]  = "CECI EST UNE VERSION SHAREWARE DE DOOM.\n\n"
-                                   "VOUS DEVRIEZ COMMANDER LA TRILOGIE COMPLETE.\n\n" PRESSKEY;
-constexpr const char MSGOFF[]    = "MESSAGES OFF";
-constexpr const char MSGON[]     = "MESSAGES ON";
-constexpr const char NETEND[]    = "VOUS NE POUVEZ PAS METTRE FIN A UN JEU SUR "
-                                   "RESEAU!\n\n" PRESSKEY;
-constexpr const char ENDGAME[]   = "VOUS VOULEZ VRAIMENT METTRE FIN AU JEU?\n\n" PRESSYN;
+constexpr const char QUITMSG[] = "VOUS VOULEZ VRAIMENT\nQUITTER CE SUPER JEU?";
+// Doom2f.wad avait le même message comme QUITMSG pour toutes les variations
+constexpr const char *QUITMSG1    = QUITMSG;
+constexpr const char *QUITMSG2    = QUITMSG;
+constexpr const char *QUITMSG3    = QUITMSG;
+constexpr const char *QUITMSG4    = QUITMSG;
+constexpr const char *QUITMSG5    = QUITMSG;
+constexpr const char *QUITMSG6    = QUITMSG;
+constexpr const char *QUITMSG7    = QUITMSG;
+constexpr const char *QUITMSG8    = QUITMSG;
+constexpr const char *QUITMSG9    = QUITMSG;
+constexpr const char *QUITMSG10   = QUITMSG;
+constexpr const char *QUITMSG11   = QUITMSG;
+constexpr const char *QUITMSG12   = QUITMSG;
+constexpr const char *QUITMSG13   = QUITMSG;
+constexpr const char *QUITMSG14   = QUITMSG;
+constexpr const char  LOADNET[]   = "VOUS NE POUVEZ PAS CHARGER\nUN JEU EN RESEAU!\n\n" PRESSKEY;
+constexpr const char  QLOADNET[]  = "CHARGEMENT RAPIDE INTERDIT EN RESEAU!\n\n" PRESSKEY;
+constexpr const char  QSAVESPOT[] = "VOUS N'AVEZ PAS CHOISI UN EMPLACEMENT!\n\n" PRESSKEY;
+constexpr const char  SAVEDEAD[]  = "VOUS NE POUVEZ PAS SAUVER SI VOUS NE JOUEZ "
+                                    "PAS!\n\n" PRESSKEY;
+constexpr const char  QSPROMPT[]  = "SAUVEGARDE RAPIDE DANS LE FICHIER \n\n'%s'?\n\n" PRESSYN;
+constexpr const char  QLPROMPT[]  = "VOULEZ-VOUS CHARGER LA SAUVEGARDE"
+                                    "\n\n'%s'?\n\n" PRESSYN;
+constexpr const char  NEWGAME[]   = "VOUS NE POUVEZ PAS LANCER\n"
+                                    "UN NOUVEAU JEU SUR RESEAU.\n\n" PRESSKEY;
+constexpr const char  NIGHTMARE[] = "VOUS CONFIRMEZ? CE NIVEAU EST\n"
+                                    "VRAIMENT IMPITOYABLE!n" PRESSYN;
+constexpr const char  SWSTRING[]  = "CECI EST UNE VERSION SHAREWARE DE DOOM.\n\n"
+                                    "VOUS DEVRIEZ COMMANDER LA TRILOGIE COMPLETE.\n\n" PRESSKEY;
+constexpr const char  MSGOFF[]    = "MESSAGES OFF";
+constexpr const char  MSGON[]     = "MESSAGES ON";
+constexpr const char  NETEND[]    = "VOUS NE POUVEZ PAS METTRE FIN A UN JEU SUR "
+                                    "RESEAU!\n\n" PRESSKEY;
+constexpr const char  ENDGAME[]   = "VOUS VOULEZ VRAIMENT METTRE FIN AU JEU?\n\n" PRESSYN;
 
 constexpr const char DOSY[] = "(APPUYEZ SUR Y POUR REVENIR AU OS.)";
 
@@ -116,6 +131,9 @@ constexpr const char GOTPLASMA[]   = "VOUS AVEZ UN FUSIL A PLASMA!";
 constexpr const char GOTSHOTGUN[]  = "VOUS AVEZ UN FUSIL!";
 constexpr const char GOTSHOTGUN2[] = "VOUS AVEZ UN SUPER FUSIL!";
 
+constexpr const char BETA_BONUS3[] = "SCEPTRE MALEFIQUE RECUPERE.";
+constexpr const char BETA_BONUS4[] = "BIBLE IMPIE RECUPEREE.";
+
 //
 // P_Doors.C
 //
@@ -166,6 +184,16 @@ constexpr const char HUSTR_E3M7[] = "E3M7: LIMBES";
 constexpr const char HUSTR_E3M8[] = "E3M8: DIS";
 constexpr const char HUSTR_E3M9[] = "E3M9: CLAPIERS";
 
+constexpr const char HUSTR_E4M1[] = "E4M1: LA MORT";
+constexpr const char HUSTR_E4M2[] = "E4M2: HAINE TOTALE";
+constexpr const char HUSTR_E4M3[] = "E4M3: SEPARER LES MECHANTS";
+constexpr const char HUSTR_E4M4[] = "E4M4: MAUVAISE ET SANS CESSE EN MOUVEMENT";
+constexpr const char HUSTR_E4M5[] = "E4M5: ILS CHANGERONT DE COMPORTEMENT";
+constexpr const char HUSTR_E4M6[] = "E4M6: DE TOI POUR INTRIGUER";
+constexpr const char HUSTR_E4M7[] = "E4M7: LE MONDE DES MORTS LE SUIVAIT";
+constexpr const char HUSTR_E4M8[] = "E4M8: SANS PITIE";
+constexpr const char HUSTR_E4M9[] = "E4M9: PEUR";
+
 constexpr const char HUSTR_1[]  = "NIVEAU 1: ENTREE ";
 constexpr const char HUSTR_2[]  = "NIVEAU 2: HALLS SOUTERRAINS ";
 constexpr const char HUSTR_3[]  = "NIVEAU 3: LE FEU NOURRI ";
@@ -201,6 +229,82 @@ constexpr const char HUSTR_30[] = "NIVEAU 30: L'ICONE DU PECHE ";
 
 constexpr const char HUSTR_31[] = "NIVEAU 31: WOLFENSTEIN";
 constexpr const char HUSTR_32[] = "NIVEAU 32: LE MASSACRE";
+constexpr const char HUSTR_33[] = "NIVEAU 33: TRAHIR";
+
+constexpr const char BFGHUSTR_31[] = "NIVEAU 31: IDKFA";
+constexpr const char BFGHUSTR_32[] = "NIVEAU 32: KEEN";
+
+constexpr const char PHUSTR_1[]  = "NIVEAU 1: CONGO";
+constexpr const char PHUSTR_2[]  = "NIVEAU 2: PUITS DES AMES";
+constexpr const char PHUSTR_3[]  = "NIVEAU 3: AZTEQUE";
+constexpr const char PHUSTR_4[]  = "NIVEAU 4: ENCAGE";
+constexpr const char PHUSTR_5[]  = "NIVEAU 5: VILLE PHANTOME";
+constexpr const char PHUSTR_6[]  = "NIVEAU 6: ANTRE DU BARON";
+constexpr const char PHUSTR_7[]  = "NIVEAU 7: COUR-PIEGE";
+constexpr const char PHUSTR_8[]  = "NIVEAU 8: DOMAINE";
+constexpr const char PHUSTR_9[]  = "NIVEAU 9: ABATTOIR";
+constexpr const char PHUSTR_10[] = "NIVEAU 10: ASSAUT";
+constexpr const char PHUSTR_11[] = "NIVEAU 11: CHASSE";
+
+constexpr const char PHUSTR_12[] = "NIVEAU 12: VITESSE";
+constexpr const char PHUSTR_13[] = "NIVEAU 13: LA CRYPTE";
+constexpr const char PHUSTR_14[] = "NIVEAU 14: GENESE";
+constexpr const char PHUSTR_15[] = "NIVEAU 15: LE CREPUSCULE";
+constexpr const char PHUSTR_16[] = "NIVEAU 16: LE PRESAGE";
+constexpr const char PHUSTR_17[] = "NIVEAU 17: COMPLEXE";
+constexpr const char PHUSTR_18[] = "NIVEAU 18: NEUROSPHERE";
+constexpr const char PHUSTR_19[] = "NIVEAU 19: NMI";
+constexpr const char PHUSTR_20[] = "NIVEAU 20: LE DOMAINE DU MORT";
+
+constexpr const char PHUSTR_21[] = "NIVEAU 21: ASSASSIN";
+constexpr const char PHUSTR_22[] = "NIVEAU 22: MISSION IMPOSSIBLE";
+constexpr const char PHUSTR_23[] = "NIVEAU 23: PIERRE TOMBALE";
+constexpr const char PHUSTR_24[] = "NIVEAU 24: L'ULTIME FRONTIERE";
+constexpr const char PHUSTR_25[] = "NIVEAU 25: LE TEMPLE DE TENEBRES";
+constexpr const char PHUSTR_26[] = "NIVEAU 26: BUNKER";
+constexpr const char PHUSTR_27[] = "NIVEAU 27: ANTECHRIST";
+constexpr const char PHUSTR_28[] = "NIVEAU 28: L'EGOUT";
+constexpr const char PHUSTR_29[] = "NIVEAU 29: ODYSSEE DU VACARME";
+constexpr const char PHUSTR_30[] = "NIVEAU 30: LA PORTE DE L'ENFER";
+
+constexpr const char PHUSTR_31[] = "NIVEAU 31: CYBERTANIERE";
+constexpr const char PHUSTR_32[] = "NIVEAU 32: LANCE-TOI!";
+
+constexpr const char THUSTR_1[]  = "NIVEAU 1: CONTROLE SYSTEME";
+constexpr const char THUSTR_2[]  = "NIVEAU 2: BARBECUE HUMAIN";
+constexpr const char THUSTR_3[]  = "NIVEAU 3: CONTROLE DE COURANT";
+constexpr const char THUSTR_4[]  = "NIVEAU 4: TROU DE VER";
+constexpr const char THUSTR_5[]  = "NIVEAU 5: HANGAR";
+constexpr const char THUSTR_6[]  = "NIVEAU 6: PERIODE DE CHASSE";
+constexpr const char THUSTR_7[]  = "NIVEAU 7: PRISON";
+constexpr const char THUSTR_8[]  = "NIVEAU 8: METAL";
+constexpr const char THUSTR_9[]  = "NIVEAU 9: PLACE FORTE";
+constexpr const char THUSTR_10[] = "NIVEAU 10: REDEMPTION";
+constexpr const char THUSTR_11[] = "NIVEAU 11: ENTREPOT";
+
+constexpr const char THUSTR_12[] = "NIVEAU 12: CRATERE";
+constexpr const char THUSTR_13[] = "NIVEAU 13: TRAITEMENT DE DECHETS NUCLEAIRES";
+constexpr const char THUSTR_14[] = "NIVEAU 14: ACIERIE";
+constexpr const char THUSTR_15[] = "NIVEAU 15: ZONE MORTE";
+constexpr const char THUSTR_16[] = "NIVEAU 16: LES CONFINS LES PLUS PROFONDS";
+constexpr const char THUSTR_17[] = "NIVEAU 17: ZONE DE TRAITEMENT";
+constexpr const char THUSTR_18[] = "NIVEAU 18: MOULIN";
+constexpr const char THUSTR_19[] = "NIVEAU 19: EXPEDITION/REAPPARITION";
+constexpr const char THUSTR_20[] = "NIVEAU 20: TRAITEMENT CENTRAL";
+
+constexpr const char THUSTR_21[] = "NIVEAU 21: CENTRE ADMINISTRATIF";
+constexpr const char THUSTR_22[] = "NIVEAU 22: HABITAT";
+constexpr const char THUSTR_23[] = "NIVEAU 23: PROJET MINIER LUNAIRE";
+constexpr const char THUSTR_24[] = "NIVEAU 24: CARRIERE";
+constexpr const char THUSTR_25[] = "NIVEAU 25: TANIERE DU BARON";
+constexpr const char THUSTR_26[] = "NIVEAU 26: BALISTYX";
+constexpr const char THUSTR_27[] = "NIVEAU 27: MONT DOULEUR";
+constexpr const char THUSTR_28[] = "NIVEAU 28: ZUT";
+constexpr const char THUSTR_29[] = "NIVEAU 29: FLEUVE STYX";
+constexpr const char THUSTR_30[] = "NIVEAU 30: DERNIER APPEL";
+
+constexpr const char THUSTR_31[] = "NIVEAU 31: PHARAON";
+constexpr const char THUSTR_32[] = "NIVEAU 32: CARAIBES";
 
 constexpr const char HUSTR_CHATMACRO1[] = "JE SUIS PRET A LEUR EN FAIRE BAVER!";
 constexpr const char HUSTR_CHATMACRO2[] = "JE VAIS BIEN.";

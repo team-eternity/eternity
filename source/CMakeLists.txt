@@ -809,6 +809,9 @@ if(ENABLE_ADDRESS_SANITIZER)
    target_link_options(eternity PUBLIC -fsanitize=address)
 endif()
 
+if(FRENCH)
+   target_compile_definitions(eternity PUBLIC "FRENCH")
+endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
    target_link_libraries(eternity version)
